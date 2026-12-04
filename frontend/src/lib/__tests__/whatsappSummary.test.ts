@@ -159,3 +159,31 @@ describe('Phase 6: WhatsApp Summary Generator', () => {
     expect(url).toBe('https://api.whatsapp.com/send?text=*MATCH%20UPDATE*%20%E2%9A%BD');
   });
 });
+
+describe('formatWhatsAppSummary — turf money block', () => {
+  it('labels the booker and adds the money lines under the squad', async () => {
+    const { formatWhatsAppSummary } = await import('../whatsappSummary');
+    const squad = Array.from({ length: 10 }, (_, i) => ({
+      user_id: `u${i}`,
+      username: i === 0 ? 'Rick' : `P${i}`,
+      response: 'IN' as const,
+      joined_at: '2026-12-01T10:00:00Z',
+      slot_number: i + 1,
+      is_waitlist: false,
+      payment:
+        i === 0
+          ? { id: 'b', game_id: 'g', user_id: 'u0', amount: 80, method: 'BOOKER' as const, status: 'VERIFIED' as const }
+          : null
+    }));
+    const text = formatWhatsAppSummary({
+      game: {
+        id: 'g', game_date: '2026-12-05', start_time: '07:00', location: 'Prime Turf Zone', amount_per_player: 80,
+        total_turf_cost: 800, duration_minutes: 60, mode: 'STANDARD', min_players: 10, max_players: 15, status: 'PAYMENT_OPEN'
+      },
+      activeSquad: squad,
+      moneyLines: ['🏟️ *Turf ₹800* · booked by Rick (₹80 advance)']
+    });
+    expect(text).toContain('1. Rick (booked turf)');
+    expect(text).toContain('🏟️ *Turf ₹800* · booked by Rick (₹80 advance)');
+  });
+});

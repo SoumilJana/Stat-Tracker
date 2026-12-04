@@ -15,7 +15,8 @@ import type {
   PlayerRosterItem,
   RegistrationResponse,
   PaymentMethod,
-  GameSchedule
+  GameSchedule,
+  MoneyTrailData
 } from '../types/gamePayment';
 
 /**
@@ -610,6 +611,9 @@ export async function saveGameSchedule(schedule: GameSchedule): Promise<GameSche
       total_turf_cost: schedule.total_turf_cost,
       duration_minutes: schedule.duration_minutes,
       open_days_before: schedule.open_days_before,
+      default_booked_by: schedule.default_booked_by ?? null,
+      default_collector_id: schedule.default_collector_id ?? null,
+      booking_advance: schedule.booking_advance ?? 80,
       updated_at: new Date().toISOString()
     })
     .eq('id', true)
@@ -641,4 +645,81 @@ export function nextScheduledDate(schedule: Pick<GameSchedule, 'weekday' | 'star
   d.setDate(d.getDate() + add);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/**
+ * Money trail for a game: who booked, who collects, every payment with who
+ * holds it, and money handed between people or paid to the turf. Readable by
+ * any signed-in player (names and amounts only).
+ */
+export async function fetchMoneyTrail(gameId: string): Promise<MoneyTrailData | null> {
+  const { data, error } = await supabase.rpc('get_game_money_trail', { p_game_id: gameId });
+  if (error) {
+    console.error('Error fetching money trail:', error);
+    throw new Error(error.message);
+  }
+  if (!data) return null;
+  const d = data as MoneyTrailData;
+  return {
+    booked_by: d.booked_by ?? null,
+    collector_id: d.collector_id ?? null,
+    booking_advance: Number(d.booking_advance ?? 0),
+    payments: (d.payments || []).map((p) => ({ ...p, amount: Number(p.amount) })),
+    moves: (d.moves || []).map((m) => ({ ...m, amount: Number(m.amount) })),
+    names: d.names || {}
+  };
+}
+
+/**
+ * Admin: set who booked the turf, who collects (null = the booker) and the
+ * advance. The booker is put IN and marked paid; a previous booker goes back
+ * to unpaid.
+ */
+export async function adminSetGameRoles(
+  gameId: string,
+  roles: { bookedBy: string | null; collectorId: string | null; bookingAdvance: number }
+): Promise<void> {
+  const { error } = await supabase.rpc('admin_set_game_roles', {
+    p_game_id: gameId,
+    p_booked_by: roles.bookedBy,
+    p_collector_id: roles.collectorId,
+    p_booking_advance: roles.bookingAdvance
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** Admin: who has this payment's money (or it went straight to the turf) */
+export async function adminSetPaymentHolder(
+  paymentId: string,
+  holderId: string | null,
+  paidToTurf = false
+): Promise<void> {
+  const { error } = await supabase.rpc('admin_set_payment_holder', {
+    p_payment_id: paymentId,
+    p_holder: holderId,
+    p_paid_to_turf: paidToTurf
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** Admin: record money handed from one person to another, or to the turf */
+export async function adminRecordMoneyMove(
+  gameId: string,
+  move: { fromUser: string; toUser: string | null; toTurf: boolean; amount: number; note?: string }
+): Promise<void> {
+  const { error } = await supabase.rpc('admin_record_money_move', {
+    p_game_id: gameId,
+    p_from_user: move.fromUser,
+    p_to_user: move.toTurf ? null : move.toUser,
+    p_to_turf: move.toTurf,
+    p_amount: move.amount,
+    p_note: move.note ?? null
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** Admin: undo a recorded money move */
+export async function adminDeleteMoneyMove(moveId: string): Promise<void> {
+  const { error } = await supabase.rpc('admin_delete_money_move', { p_move_id: moveId });
+  if (error) throw new Error(error.message);
 }

@@ -1,4 +1,4 @@
-# StatTracker [![Version](https://img.shields.io/badge/version-v7.0-10b981.svg?style=flat-square)](#)
+# StatTracker [![Version](https://img.shields.io/badge/version-v7.1-10b981.svg?style=flat-square)](#)
 
 A high-performance football & futsal match tracking Progressive Web App (PWA) built with **React 19**, **Supabase**, **Tailwind CSS v4**, and **Framer Motion**.
 
@@ -35,6 +35,14 @@ StatTracker uses a two-tier **Major.Minor (`X.Y`)** versioning system:
 ---
 
 ## 📝 Changelog
+
+### v7.1
+- Each game records who booked the turf and who collects the money. The weekly schedule sets the usual booker and collector; admins can change both, and the booking advance, for any game.
+- The booker is always in the squad and shows as "Booked turf": their ₹80 advance counts as their share.
+- A new Turf money card shows what's collected against the turf cost, who holds the money, who still has to pay, refunds owed, and the hand-overs that square everyone up. Admins tap Done on a hand-over or record one by hand, and can undo it.
+- When marking a payment paid, admins can say who has the money, including cash paid at the turf counter.
+- The WhatsApp message now includes the turf money block. Paid players see who they paid.
+- At 15 players the slot grows by 30 minutes and the turf cost by half (₹800 → ₹1,200).
 
 ### v7.0
 - Admins can change the fee per player and the total turf cost at any time, even after payments open.

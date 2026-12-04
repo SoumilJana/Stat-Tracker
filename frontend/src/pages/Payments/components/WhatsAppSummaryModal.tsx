@@ -3,11 +3,13 @@ import { Copy, Check, MessageSquare, ExternalLink, X } from 'lucide-react';
 import { formatWhatsAppSummary, getWhatsAppShareUrl } from '../../../lib/whatsappSummary';
 import { copyToClipboard } from '../../../lib/upiUtils';
 import type { Game, PlayerRosterItem } from '../../../types/gamePayment';
+import { formatMoneyTrailLines, type MoneyTrail } from '../../../lib/moneyTrail';
 
 export interface WhatsAppSummaryModalProps {
   game: Game;
   activeSquad: PlayerRosterItem[];
   waitingList: PlayerRosterItem[];
+  moneyTrail?: MoneyTrail | null;
   onClose: () => void;
 }
 
@@ -15,6 +17,7 @@ export function WhatsAppSummaryModal({
   game,
   activeSquad,
   waitingList,
+  moneyTrail,
   onClose
 }: WhatsAppSummaryModalProps) {
   const [copied, setCopied] = useState(false);
@@ -23,6 +26,7 @@ export function WhatsAppSummaryModal({
     game,
     activeSquad,
     waitingList,
+    moneyLines: moneyTrail ? formatMoneyTrailLines(moneyTrail) : [],
     appUrl: window.location.origin + '/payments'
   });
 

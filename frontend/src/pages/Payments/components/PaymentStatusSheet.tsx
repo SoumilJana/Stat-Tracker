@@ -20,23 +20,39 @@ export function currentChoice(payment?: GamePayment | null): PaymentStatusChoice
   return null; // Reviewing / Rejected: no matching option, admin picks one
 }
 
+/** Who has a paid share: null = the collector (default), 'TURF' = turf counter */
+export type HolderChoice = { holderId: string | null; toTurf: boolean };
+
+const TURF = '__turf__';
+
 export interface PaymentStatusSheetProps {
   username: string;
   payment?: GamePayment | null;
-  onSave: (choice: PaymentStatusChoice) => Promise<void>;
+  /** Players who can hold the money; shows "Who has the money?" when given */
+  holderOptions?: Array<{ id: string; username: string }>;
+  /** Default holder's name (the collector) */
+  collectorName?: string | null;
+  onSave: (choice: PaymentStatusChoice, holder?: HolderChoice) => Promise<void>;
   onClose: () => void;
 }
 
-export function PaymentStatusSheet({ username, payment, onSave, onClose }: PaymentStatusSheetProps) {
+export function PaymentStatusSheet({ username, payment, holderOptions, collectorName, onSave, onClose }: PaymentStatusSheetProps) {
   const current = currentChoice(payment);
   const [selected, setSelected] = useState<PaymentStatusChoice | null>(current);
   const [saving, setSaving] = useState(false);
+  const currentHolder = payment?.paid_to_turf ? TURF : payment?.collected_by ?? '';
+  const [holder, setHolder] = useState<string>(currentHolder);
+  const showHolder = !!holderOptions && (selected === 'PAID_CASH' || selected === 'PAID_UPI');
+  const holderChanged = showHolder && holder !== currentHolder;
 
   const handleSave = async () => {
-    if (!selected || selected === current) return;
+    if (!selected || (selected === current && !holderChanged)) return;
     try {
       setSaving(true);
-      await onSave(selected);
+      await onSave(
+        selected,
+        showHolder ? { holderId: holder === TURF || holder === '' ? null : holder, toTurf: holder === TURF } : undefined
+      );
       onClose();
     } catch {
       /* error already shown by the caller; keep the sheet open to retry */
@@ -103,9 +119,31 @@ export function PaymentStatusSheet({ username, payment, onSave, onClose }: Payme
           })}
         </div>
 
+        {showHolder && (
+          <div className="mt-4">
+            <label htmlFor="status-holder" className="block text-[13px] font-semibold text-neutral-200 mb-1.5">
+              Who has the money?
+            </label>
+            <select
+              id="status-holder"
+              value={holder}
+              onChange={(e) => setHolder(e.target.value)}
+              className="w-full min-h-11 rounded-xl bg-neutral-950 border border-white/10 px-3 text-sm text-white focus:outline-none focus:border-primary-500/60 focus:ring-2 focus:ring-primary-500/20"
+            >
+              <option value="">{collectorName ? `${collectorName} (collector)` : 'The collector'}</option>
+              {selected === 'PAID_CASH' && <option value={TURF}>Paid at the turf counter</option>}
+              {holderOptions!.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.username}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
         <button
           type="button"
-          disabled={!selected || selected === current || saving}
+          disabled={!selected || (selected === current && !holderChanged) || saving}
           onClick={handleSave}
           className="mt-4 w-full py-3 rounded-xl bg-primary-500 hover:bg-primary-400 text-neutral-950 font-bold text-sm transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
         >

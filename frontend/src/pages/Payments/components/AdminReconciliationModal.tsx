@@ -51,13 +51,14 @@ export function AdminReconciliationModal({
   const isRosterConfirmed = game.status === 'ROSTER_CONFIRMED';
 
   // Find any payments needing refund (paid dropouts or cancelled game)
-  const pendingRefunds = allPayments.filter((p) => p.status === 'REFUND_PENDING');
+  // The booker's row is settled through the money trail, never refunded here
+  const pendingRefunds = allPayments.filter((p) => p.status === 'REFUND_PENDING' && p.method !== 'BOOKER');
 
   // Paid players whose payment no longer matches the fee (fee was changed)
   const fee = Number(game.amount_per_player);
   const feeDifferences = allPayments
     .map((p) => ({ payment: p, diff: feeDifference(p, fee) }))
-    .filter((d) => d.diff !== 0);
+    .filter((d) => d.diff !== 0 && !(d.payment.method === 'BOOKER' && d.diff > 0));
   const collected = activeSquad
     .filter((p) => p.payment?.status === 'VERIFIED')
     .reduce((sum, p) => sum + Number(p.payment?.amount ?? fee), 0);

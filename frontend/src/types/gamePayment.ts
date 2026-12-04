@@ -20,7 +20,8 @@ export type GameStatus =
 
 export type RegistrationResponse = 'IN' | 'OUT';
 
-export type PaymentMethod = 'UPI' | 'CASH' | 'LATER';
+/** BOOKER: the turf booker's share, covered by the advance they paid the turf */
+export type PaymentMethod = 'UPI' | 'CASH' | 'LATER' | 'BOOKER';
 
 export type PaymentStatus =
   | 'UNREPORTED'
@@ -49,6 +50,12 @@ export interface Game {
   registration_closed_at?: string | null;
   roster_confirmed_at?: string | null;
   created_by?: string | null;
+  /** Who paid the turf advance to book the slot (always IN and marked paid) */
+  booked_by?: string | null;
+  /** Who everyone pays; null means the booker */
+  collector_id?: string | null;
+  /** Advance the booker paid the turf; it counts as their share */
+  booking_advance?: number;
   created_at?: string;
   updated_at?: string;
 }
@@ -96,6 +103,10 @@ export interface GamePayment {
   refund_from_status?: 'VERIFIED' | 'AWAITING_VERIFICATION' | null;
   verified_by?: string | null;
   verified_at?: string | null;
+  /** Who holds this money (null: UPI account owner, then collector, then booker) */
+  collected_by?: string | null;
+  /** Cash handed straight to the turf counter */
+  paid_to_turf?: boolean;
   created_at?: string;
   updated_at?: string;
   recipient?: PaymentProfile | null;
@@ -146,6 +157,45 @@ export interface GameSchedule {
   total_turf_cost: number;
   duration_minutes: number;
   open_days_before: number;
+  /** Usual booker for auto-created games */
+  default_booked_by?: string | null;
+  /** Usual collector; null means the booker */
+  default_collector_id?: string | null;
+  booking_advance?: number;
   timezone?: string;
   updated_at?: string;
+}
+
+/** One payment as the money trail sees it (get_game_money_trail) */
+export interface TrailPayment {
+  id: string;
+  user_id: string;
+  status: PaymentStatus;
+  method: PaymentMethod;
+  amount: number;
+  paid_to_turf: boolean;
+  /** Who holds the money; null when paid to the turf or nobody is set */
+  holder_id: string | null;
+}
+
+/** Money handed from one person to another, or paid to the turf */
+export interface MoneyMove {
+  id: string;
+  from_user: string | null;
+  to_user: string | null;
+  to_turf: boolean;
+  amount: number;
+  note?: string | null;
+  created_at: string;
+}
+
+export interface MoneyTrailData {
+  booked_by: string | null;
+  /** Effective collector (falls back to the booker) */
+  collector_id: string | null;
+  booking_advance: number;
+  payments: TrailPayment[];
+  moves: MoneyMove[];
+  /** user_id -> username */
+  names: Record<string, string>;
 }

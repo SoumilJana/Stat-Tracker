@@ -48,6 +48,8 @@ export interface PaymentSectionProps {
   /** Waitlisted player may pay (UPI) to move ahead of unpaid squad players */
   canWaitlistPay?: boolean;
   onSubmitPayment: (method: PaymentMethod, recipientId?: string, utr?: string) => Promise<void>;
+  /** Who holds the player's paid share, e.g. "Soumil" or "the turf" */
+  paidToName?: string | null;
   loading?: boolean;
 }
 
@@ -55,6 +57,7 @@ export function PaymentSection({
   game,
   userPayment,
   paymentProfiles,
+  paidToName,
   isUserInSquad,
   isUserWaitlisted,
   isPaymentUnlocked,
@@ -213,9 +216,16 @@ export function PaymentSection({
           Verified Match Entry
         </span>
         <h3 className="text-xl font-black text-white tracking-tight">You're All Set!</h3>
-        <p className="text-sm text-neutral-300 mt-1 max-w-sm mx-auto">
-          Your payment of <span className="text-emerald-400 font-bold">₹{userPayment.amount.toFixed(0)}</span> has been confirmed by the match organizer.
-        </p>
+        {userPayment.method === 'BOOKER' ? (
+          <p className="text-sm text-neutral-300 mt-1 max-w-sm mx-auto">
+            You booked the turf. Your <span className="text-emerald-400 font-bold">₹{userPayment.amount.toFixed(0)}</span> advance covers your share.
+          </p>
+        ) : (
+          <p className="text-sm text-neutral-300 mt-1 max-w-sm mx-auto">
+            Your payment of <span className="text-emerald-400 font-bold">₹{userPayment.amount.toFixed(0)}</span>
+            {paidToName ? <> to <span className="text-white font-semibold">{paidToName}</span></> : null} has been confirmed.
+          </p>
+        )}
         {verifiedDiff !== 0 && (
           <p className={`text-xs mt-3 font-semibold ${verifiedDiff > 0 ? 'text-amber-300' : 'text-orange-300'}`}>
             {verifiedDiff > 0

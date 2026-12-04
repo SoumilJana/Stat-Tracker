@@ -22,8 +22,15 @@ import {
   createOrUpdateGame,
   buildPlayerRoster,
   canWaitlistPay,
-  gameKickoff
+  gameKickoff,
+  fetchMoneyTrail,
+  fetchAvailableProfilesForGame,
+  adminSetGameRoles,
+  adminSetPaymentHolder,
+  adminRecordMoneyMove,
+  adminDeleteMoneyMove
 } from '../lib/gamePaymentsApi';
+import { buildMoneyTrail, type Transfer } from '../lib/moneyTrail';
 import type { PaymentStatusChoice } from '../lib/gamePaymentsApi';
 import { DEFAULT_PAYMENT_PROFILES } from '../lib/upiUtils';
 import { GameHeader } from './Payments/components/GameHeader';
@@ -36,13 +43,19 @@ import { AdminReconciliationModal } from './Payments/components/AdminReconciliat
 import { CreateGameModal } from './Payments/components/CreateGameModal';
 import { AdminAddPlayerModal } from './Payments/components/AdminAddPlayerModal';
 import { WeeklyScheduleModal } from './Payments/components/WeeklyScheduleModal';
+import { MoneyTrailCard } from './Payments/components/MoneyTrailCard';
+import { BookingSheet, type PlayerOption } from './Payments/components/BookingSheet';
+import { MoneyMoveSheet } from './Payments/components/MoneyMoveSheet';
+import type { HolderChoice } from './Payments/components/PaymentStatusSheet';
 import type {
   Game,
   GameRegistration,
   GamePayment,
   PaymentProfile,
   RegistrationResponse,
-  PaymentMethod
+  PaymentMethod,
+  MoneyTrailData,
+  MoneyMove
 } from '../types/gamePayment';
 
 export default function Payments() {
@@ -68,6 +81,10 @@ export default function Payments() {
   const [showCreateGameModal, setShowCreateGameModal] = useState(false);
   const [showAddPlayerModal, setShowAddPlayerModal] = useState(false);
   const [showScheduleModal, setShowScheduleModal] = useState(false);
+  const [showBookingSheet, setShowBookingSheet] = useState(false);
+  const [moveSheet, setMoveSheet] = useState<{ prefill?: Transfer } | null>(null);
+  const [trailData, setTrailData] = useState<MoneyTrailData | null>(null);
+  const [allPlayers, setAllPlayers] = useState<PlayerOption[]>([]);
 
   const toastRef = useRef(toast);
   toastRef.current = toast;
@@ -82,14 +99,17 @@ export default function Payments() {
       setGame(latestGame);
 
       if (latestGame) {
-        const [regData, payData, profilesData] = await Promise.all([
+        const [regData, payData, profilesData, trail] = await Promise.all([
           fetchGameRegistrations(latestGame.id),
           fetchGamePayments(latestGame.id),
-          fetchPaymentProfiles().catch(() => DEFAULT_PAYMENT_PROFILES)
+          fetchPaymentProfiles().catch(() => DEFAULT_PAYMENT_PROFILES),
+          // The money trail is extra: never block the page on it
+          fetchMoneyTrail(latestGame.id).catch(() => null)
         ]);
 
         setRegistrations(regData);
         setPayments(payData);
+        setTrailData(trail);
         if (profilesData && profilesData.length > 0) {
           setPaymentProfiles(profilesData);
         }
@@ -107,6 +127,19 @@ export default function Payments() {
     loadData();
   }, [loadData]);
 
+  const refreshTrail = useCallback(() => {
+    if (!game?.id) return;
+    fetchMoneyTrail(game.id).then(setTrailData).catch(() => undefined);
+  }, [game?.id]);
+
+  // Admin: everyone who can book, collect or hold money
+  useEffect(() => {
+    if (!isAdmin) return;
+    fetchAvailableProfilesForGame([])
+      .then((list) => setAllPlayers(list.map((p) => ({ id: p.id, username: p.username }))))
+      .catch(console.error);
+  }, [isAdmin]);
+
   // Supabase Realtime live synchronization
   useEffect(() => {
     if (!game?.id) return;
@@ -118,6 +151,7 @@ export default function Payments() {
         { event: '*', schema: 'public', table: 'game_registrations', filter: `game_id=eq.${game.id}` },
         () => {
           fetchGameRegistrations(game.id).then(setRegistrations).catch(console.error);
+          refreshTrail();
         }
       )
       .on(
@@ -125,6 +159,7 @@ export default function Payments() {
         { event: '*', schema: 'public', table: 'game_payments', filter: `game_id=eq.${game.id}` },
         () => {
           fetchGamePayments(game.id).then(setPayments).catch(console.error);
+          refreshTrail();
         }
       )
       .on(
@@ -135,6 +170,7 @@ export default function Payments() {
           // Payment changes bump games.updated_at; non-admins can't see other
           // players' game_payments events, so refresh statuses from here too.
           fetchGamePayments(game.id).then(setPayments).catch(console.error);
+          refreshTrail();
         }
       )
       .subscribe();
@@ -142,12 +178,37 @@ export default function Payments() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [game?.id]);
+  }, [game?.id, refreshTrail]);
 
   // Build ordered roster
   const { activeSquad, waitingList, outList } = useMemo(() => {
     return buildPlayerRoster(registrations, payments, game?.squad_capacity);
   }, [registrations, payments, game?.squad_capacity]);
+
+  const rosterNames = useMemo(
+    () => Object.fromEntries(registrations.map((r) => [r.user_id, r.profile?.username || 'Unknown Player'])),
+    [registrations]
+  );
+
+  const moneyTrail = useMemo(() => {
+    if (!game || !trailData) return null;
+    return buildMoneyTrail(game, trailData, {
+      squadIds: activeSquad.map((p) => p.user_id),
+      waitlistIds: waitingList.map((p) => p.user_id),
+      names: rosterNames
+    });
+  }, [game, trailData, activeSquad, waitingList, rosterNames]);
+
+  const trailNames = useMemo(() => ({ ...rosterNames, ...(trailData?.names ?? {}) }), [rosterNames, trailData]);
+
+  // Collector's UPI account first on the pay screen
+  const orderedProfiles = useMemo(() => {
+    const collector = trailData?.collector_id;
+    if (!collector) return paymentProfiles;
+    return [...paymentProfiles].sort(
+      (a, b) => Number(b.owner_user_id === collector) - Number(a.owner_user_id === collector)
+    );
+  }, [paymentProfiles, trailData?.collector_id]);
 
   // Current user states
   const currentRegistration = registrations.find((r) => r.user_id === user?.id);
@@ -156,6 +217,14 @@ export default function Payments() {
   const isUserWaitlisted = waitingList.some((p) => p.user_id === user?.id);
   const isPaymentUnlocked = (game?.payment_opened_at !== null && game?.payment_opened_at !== undefined) || activeSquad.length >= 10;
   const waitlistCanPay = canWaitlistPay(activeSquad, isPaymentUnlocked);
+  const myTrailPayment = trailData?.payments.find((p) => p.user_id === user?.id);
+  const paidToName = myTrailPayment
+    ? myTrailPayment.paid_to_turf
+      ? 'the turf'
+      : myTrailPayment.holder_id && myTrailPayment.holder_id !== user?.id
+      ? trailNames[myTrailPayment.holder_id] ?? null
+      : null
+    : null;
   const isGameOver = game?.status === 'COMPLETED' || game?.status === 'CANCELLED';
   const isRosterLocked = game?.status === 'ROSTER_CONFIRMED' || game?.status === 'REGISTRATION_CLOSED';
   const kickoff = game ? gameKickoff(game) : null;
@@ -309,10 +378,21 @@ export default function Payments() {
     }
   };
 
-  const handleChangePaymentStatus = async (userId: string, choice: PaymentStatusChoice) => {
+  const handleChangePaymentStatus = async (userId: string, choice: PaymentStatusChoice, holder?: HolderChoice) => {
     if (!game) return;
     try {
-      await adminSetPaymentStatus(game.id, userId, choice);
+      const existing = payments.find((p) => p.user_id === userId);
+      const sameChoice =
+        existing?.status === 'VERIFIED' &&
+        ((choice === 'PAID_UPI' && existing.method === 'UPI') || (choice === 'PAID_CASH' && existing.method === 'CASH'));
+      let paymentId = existing && !existing.id.startsWith('status-') ? existing.id : null;
+      if (!sameChoice) {
+        const res = await adminSetPaymentStatus(game.id, userId, choice);
+        paymentId = res?.payment_id ?? null;
+      }
+      if (holder && paymentId) {
+        await adminSetPaymentHolder(paymentId, holder.holderId, holder.toTurf);
+      }
       toast.success('Payment status updated.');
       await loadData(true);
     } catch (err: any) {
@@ -338,6 +418,53 @@ export default function Payments() {
       await loadData(true);
     } catch (err: any) {
       toast.error(err.message || 'Failed to settle refund.');
+    }
+  };
+
+  const handleSaveRoles = async (roles: { bookedBy: string | null; collectorId: string | null; bookingAdvance: number }) => {
+    if (!game) return;
+    try {
+      await adminSetGameRoles(game.id, roles);
+      toast.success('Turf booking saved.');
+      await loadData(true);
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to save the turf booking.');
+      throw err;
+    }
+  };
+
+  const handleRecordMove = async (move: { fromUser: string; toUser: string | null; toTurf: boolean; amount: number; note?: string }) => {
+    if (!game) return;
+    try {
+      await adminRecordMoneyMove(game.id, move);
+      toast.success('Hand-over recorded.');
+      refreshTrail();
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to record the hand-over.');
+      throw err;
+    }
+  };
+
+  const handleCompleteTransfer = async (t: Transfer) => {
+    await handleRecordMove({ fromUser: t.fromId, toUser: t.toId, toTurf: t.toId === null, amount: t.amount }).catch(() => undefined);
+  };
+
+  const handleUndoMove = async (move: MoneyMove) => {
+    const from = trailNames[move.from_user ?? ''] ?? 'Someone';
+    const to = move.to_turf ? 'the turf' : trailNames[move.to_user ?? ''] ?? 'someone';
+    const ok = await askConfirm({
+      title: 'Undo this hand-over?',
+      description: `${from} → ${to} ₹${Math.round(move.amount)} will be removed from the money trail.`,
+      confirmText: 'Undo',
+      variant: 'danger'
+    });
+    if (!ok) return;
+    try {
+      await adminDeleteMoneyMove(move.id);
+      toast.info('Hand-over removed.');
+      refreshTrail();
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to undo the hand-over.');
     }
   };
 
@@ -508,7 +635,8 @@ export default function Payments() {
       <PaymentSection
         game={game}
         userPayment={currentPayment}
-        paymentProfiles={paymentProfiles}
+        paymentProfiles={orderedProfiles}
+        paidToName={paidToName}
         isUserInSquad={isUserInSquad}
         isUserWaitlisted={isUserWaitlisted}
         isPaymentUnlocked={isPaymentUnlocked}
@@ -517,7 +645,21 @@ export default function Payments() {
         loading={submittingAction}
       />
 
-      {/* 5. Ordered Player Roster List */}
+      {/* 5. Turf money: who booked, who has what, who owes whom */}
+      {moneyTrail && (moneyTrail.bookerId || moneyTrail.collected > 0 || isAdmin) && (
+        <MoneyTrailCard
+          trail={moneyTrail}
+          moves={trailData?.moves ?? []}
+          names={trailNames}
+          isAdmin={isAdmin}
+          onEditRoles={isAdmin ? () => setShowBookingSheet(true) : undefined}
+          onRecordMove={isAdmin ? (prefill) => setMoveSheet({ prefill }) : undefined}
+          onCompleteTransfer={isAdmin ? handleCompleteTransfer : undefined}
+          onUndoMove={isAdmin ? handleUndoMove : undefined}
+        />
+      )}
+
+      {/* 6. Ordered Player Roster List */}
       <PlayerRosterList
         activeSquad={activeSquad}
         waitingList={waitingList}
@@ -529,12 +671,15 @@ export default function Payments() {
         onChangePaymentStatus={handleChangePaymentStatus}
         onRemovePlayer={isGameOver ? undefined : handleRemovePlayer}
         amountPerPlayer={Number(game.amount_per_player)}
+        holderOptions={isAdmin ? allPlayers : undefined}
+        collectorName={moneyTrail?.collectorName}
       />
 
       {/* Modals */}
       {showScheduleModal && (
         <WeeklyScheduleModal
           notify={toast}
+          players={allPlayers}
           onGameCreated={() => loadData(true)}
           onClose={() => setShowScheduleModal(false)}
         />
@@ -556,6 +701,7 @@ export default function Payments() {
           game={game}
           activeSquad={activeSquad}
           waitingList={waitingList}
+          moneyTrail={moneyTrail}
           onClose={() => setShowWhatsAppModal(false)}
         />
       )}
@@ -565,7 +711,7 @@ export default function Payments() {
           game={game}
           activeSquad={activeSquad}
           allPayments={payments}
-          playerNames={Object.fromEntries(registrations.map((r) => [r.user_id, r.profile?.username || 'Unknown Player']))}
+          playerNames={rosterNames}
           onRemovePlayer={handleRemovePlayer}
           onVerifyPayment={handleVerifyPayment}
           onRejectPayment={handleRejectPayment}
@@ -579,6 +725,32 @@ export default function Payments() {
             setShowReconciliationModal(false);
             navigate(`/matches/new?game_id=${gameId}`);
           }}
+        />
+      )}
+
+      {showBookingSheet && (
+        <BookingSheet
+          players={allPlayers}
+          bookedBy={game.booked_by ?? null}
+          collectorId={game.collector_id ?? null}
+          advance={Number(game.booking_advance ?? 80)}
+          fee={Number(game.amount_per_player)}
+          activeSquad={activeSquad}
+          waitingList={waitingList}
+          squadCapacity={Math.max(10, game.squad_capacity ?? 10)}
+          upiOwnerIds={paymentProfiles.map((p) => p.owner_user_id).filter((id): id is string => !!id)}
+          onSave={handleSaveRoles}
+          onClose={() => setShowBookingSheet(false)}
+        />
+      )}
+
+      {moveSheet && (
+        <MoneyMoveSheet
+          players={allPlayers}
+          prefill={moveSheet.prefill}
+          defaultFrom={moneyTrail?.collectorId}
+          onSave={handleRecordMove}
+          onClose={() => setMoveSheet(null)}
         />
       )}
 

@@ -12,6 +12,8 @@ export interface WhatsAppSummaryParams {
   game: Game;
   activeSquad: PlayerRosterItem[];
   waitingList?: PlayerRosterItem[];
+  /** Turf money block (lib/moneyTrail formatMoneyTrailLines) */
+  moneyLines?: string[];
   appUrl?: string;
 }
 
@@ -52,6 +54,7 @@ export function formatWhatsAppSummary({
   game,
   activeSquad,
   waitingList = [],
+  moneyLines = [],
   appUrl = 'https://stattracker.local/payments'
 }: WhatsAppSummaryParams): string {
   const formattedDate = formatGameDate(game.game_date);
@@ -74,6 +77,10 @@ export function formatWhatsAppSummary({
       activeSquad.forEach((p, idx) => lines.push(`${idx + 1}. ${p.username}`));
     }
     lines.push('');
+    if (moneyLines.length) {
+      lines.push(...moneyLines);
+      lines.push('');
+    }
     lines.push(`Need *${needed} more* to book the turf.`);
     lines.push(`Tap *I'm IN* to claim your spot 👇`);
     lines.push(appUrl);
@@ -101,12 +108,17 @@ export function formatWhatsAppSummary({
     players.forEach((p) => lines.push(`${p.slot_number}. ${p.username}${note ? note(p) : ''}`));
   };
 
-  section('✅ *Paid', paid);
+  section('✅ *Paid', paid, (p) => (p.payment?.method === 'BOOKER' ? ' (booked turf)' : ''));
   section('💵 *Cash, pay at the turf', cash);
   section('🔎 *UPI sent, admin checking', reviewing);
   section('⏳ *Not paid yet', notPaid, (p) =>
     p.payment?.status === 'PENDING' && p.payment.method === 'LATER' ? ' (pay later)' : ''
   );
+
+  if (moneyLines.length) {
+    lines.push('');
+    lines.push(...moneyLines);
+  }
 
   if (waitingList.length > 0) {
     lines.push('');

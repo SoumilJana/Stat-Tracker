@@ -41,8 +41,42 @@ describe('Admin payment status menu', () => {
     fireEvent.click(screen.getByRole('radio', { name: /Cash Due/i }));
     fireEvent.click(screen.getByRole('button', { name: /Update status/i }));
 
-    await waitFor(() => expect(onChange).toHaveBeenCalledWith('u5', 'CASH_DUE'));
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith('u5', 'CASH_DUE', undefined));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('admin records who has the cash', async () => {
+    const onChange = vi.fn().mockResolvedValue(undefined);
+    render(
+      <PlayerRosterList
+        activeSquad={[paidCash]}
+        waitingList={[]}
+        outList={[]}
+        isAdmin
+        onChangePaymentStatus={onChange}
+        holderOptions={[{ id: 'u9', username: 'Rick' }]}
+        collectorName="Soumil"
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Change payment status for Asmit/i }));
+    expect(screen.getByRole('option', { name: 'Soumil (collector)' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Who has the money?'), { target: { value: 'u9' } });
+    fireEvent.click(screen.getByRole('button', { name: /Update status/i }));
+    await waitFor(() =>
+      expect(onChange).toHaveBeenCalledWith('u5', 'PAID_CASH', { holderId: 'u9', toTurf: false })
+    );
+  });
+
+  it('the turf booker shows Booked turf and cannot be edited', () => {
+    const booker: PlayerRosterItem = {
+      ...paidCash,
+      user_id: 'u6',
+      username: 'Rick',
+      payment: { ...paidCash.payment!, id: 'pay-6', user_id: 'u6', method: 'BOOKER' }
+    };
+    render(<PlayerRosterList activeSquad={[booker]} waitingList={[]} outList={[]} isAdmin onChangePaymentStatus={vi.fn()} />);
+    expect(screen.getByText('Booked turf')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Change payment status for Rick/i })).not.toBeInTheDocument();
   });
 
   it('players cannot tap the badge', () => {

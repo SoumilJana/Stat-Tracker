@@ -1,9 +1,10 @@
-import { Check, Clock, XCircle, User, ShieldCheck, UserPlus, UserMinus, Banknote } from 'lucide-react';
+import { Check, Clock, XCircle, User, ShieldCheck, UserPlus, UserMinus, Banknote, Ticket } from 'lucide-react';
 import { useState } from 'react';
 import type { PlayerRosterItem } from '../../../types/gamePayment';
 import type { PaymentStatusChoice } from '../../../lib/gamePaymentsApi';
 import { feeDifference } from '../../../lib/gamePaymentsApi';
 import { PaymentStatusSheet } from './PaymentStatusSheet';
+import type { HolderChoice } from './PaymentStatusSheet';
 
 export interface PlayerRosterListProps {
   activeSquad: PlayerRosterItem[];
@@ -14,7 +15,10 @@ export interface PlayerRosterListProps {
   currentUserId?: string;
   onOpenAddPlayer?: () => void;
   /** Admin: change a player's payment status from their badge */
-  onChangePaymentStatus?: (userId: string, choice: PaymentStatusChoice) => Promise<void>;
+  onChangePaymentStatus?: (userId: string, choice: PaymentStatusChoice, holder?: HolderChoice) => Promise<void>;
+  /** Admin: players who can hold a paid share (shown in the status sheet) */
+  holderOptions?: Array<{ id: string; username: string }>;
+  collectorName?: string | null;
   /** Admin: take a player off the list (marked OUT, refund flagged if paid) */
   onRemovePlayer?: (userId: string, username: string) => void;
   /** Current fee, to flag paid players owed a refund or top-up after a change */
@@ -31,7 +35,9 @@ export function PlayerRosterList({
   onOpenAddPlayer,
   onChangePaymentStatus,
   onRemovePlayer,
-  amountPerPlayer
+  amountPerPlayer,
+  holderOptions,
+  collectorName
 }: PlayerRosterListProps) {
   const [editingPlayer, setEditingPlayer] = useState<PlayerRosterItem | null>(null);
   const canEditStatus = isAdmin && !!onChangePaymentStatus;
@@ -52,6 +58,8 @@ export function PlayerRosterList({
 
   const renderFeeDifference = (item: PlayerRosterItem) => {
     if (amountPerPlayer === undefined) return null;
+    // The booker's advance is settled through the money trail, not here
+    if (item.payment?.method === 'BOOKER') return null;
     const diff = feeDifference(item.payment, amountPerPlayer);
     if (diff === 0) return null;
     return diff > 0 ? (
@@ -67,6 +75,18 @@ export function PlayerRosterList({
 
   const renderPaymentBadge = (item: PlayerRosterItem) => {
     const status = item.payment?.status;
+
+    if (item.payment?.method === 'BOOKER' && status === 'VERIFIED') {
+      return (
+        <span
+          className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary-500/15 text-primary-300 border border-primary-500/30"
+          title="Booked the turf: their advance covers their share"
+        >
+          <Ticket className="w-3 h-3" />
+          Booked turf
+        </span>
+      );
+    }
 
     if (status === 'VERIFIED') {
       return (
@@ -190,7 +210,7 @@ export function PlayerRosterList({
 
                   <div className="flex items-center gap-2 shrink-0">
                     {renderFeeDifference(player)}
-                    {canEditStatus ? (
+                    {canEditStatus && player.payment?.method !== 'BOOKER' ? (
                       <button
                         type="button"
                         onClick={() => setEditingPlayer(player)}
@@ -292,7 +312,9 @@ export function PlayerRosterList({
         <PaymentStatusSheet
           username={editingPlayer.username}
           payment={editingPlayer.payment}
-          onSave={(choice) => onChangePaymentStatus(editingPlayer.user_id, choice)}
+          holderOptions={holderOptions}
+          collectorName={collectorName}
+          onSave={(choice, holder) => onChangePaymentStatus(editingPlayer.user_id, choice, holder)}
           onClose={() => setEditingPlayer(null)}
         />
       )}

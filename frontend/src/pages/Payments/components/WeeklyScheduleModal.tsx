@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarClock, X, MapPin, IndianRupee, Clock, Repeat, Info } from 'lucide-react';
+import { CalendarClock, X, MapPin, IndianRupee, Clock, Repeat, Info, Ticket, Wallet } from 'lucide-react';
 import type { GameSchedule } from '../../../types/gamePayment';
 import {
   fetchGameSchedule,
@@ -15,6 +15,8 @@ export interface WeeklyScheduleModalProps {
   /** Called after a game was created by "Open next game now" */
   onGameCreated?: () => void;
   notify: { success: (m: string) => void; error: (m: string) => void; info: (m: string) => void };
+  /** Players who can be the usual booker or collector */
+  players?: Array<{ id: string; username: string }>;
 }
 
 function formatDate(iso: string) {
@@ -29,7 +31,7 @@ function addDays(iso: string, days: number) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-export function WeeklyScheduleModal({ onClose, onGameCreated, notify }: WeeklyScheduleModalProps) {
+export function WeeklyScheduleModal({ onClose, onGameCreated, notify, players = [] }: WeeklyScheduleModalProps) {
   const [schedule, setSchedule] = useState<GameSchedule | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -202,6 +204,60 @@ export function WeeklyScheduleModal({ onClose, onGameCreated, notify }: WeeklySc
                   <option value={120}>120</option>
                 </select>
               </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="sched-booker" className={labelCls}>
+                  <Ticket className="w-3.5 h-3.5 text-primary-400" />
+                  Usual booker
+                </label>
+                <select
+                  id="sched-booker"
+                  value={schedule.default_booked_by ?? ''}
+                  onChange={(e) => update('default_booked_by', e.target.value || null)}
+                  className={inputCls}
+                >
+                  <option value="">Nobody</option>
+                  {players.map((p) => (
+                    <option key={p.id} value={p.id}>{p.username}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="sched-advance" className={labelCls}>Advance ₹</label>
+                <input
+                  id="sched-advance"
+                  type="number"
+                  min="0"
+                  value={schedule.booking_advance ?? 80}
+                  onChange={(e) => update('booking_advance', Number(e.target.value))}
+                  className={inputCls}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="sched-collector" className={labelCls}>
+                <Wallet className="w-3.5 h-3.5 text-primary-400" />
+                Players pay
+              </label>
+              <select
+                id="sched-collector"
+                value={schedule.default_collector_id ?? ''}
+                onChange={(e) => update('default_collector_id', e.target.value || null)}
+                className={inputCls}
+              >
+                <option value="">The booker</option>
+                {players
+                  .filter((p) => p.id !== schedule.default_booked_by)
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>{p.username}</option>
+                  ))}
+              </select>
+              <p className="text-[11px] text-neutral-500 mt-1.5">
+                Each new game starts with these. Change them on that week's game any time.
+              </p>
             </div>
 
             <div>
