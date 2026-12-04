@@ -13,7 +13,7 @@ export function CreateGameModal({ existingGame, onSave, onClose }: CreateGameMod
     existingGame?.game_date || new Date().toISOString().split('T')[0]
   );
   const [startTime, setStartTime] = useState(existingGame?.start_time || '19:00');
-  const [location, setLocation] = useState(existingGame?.location || 'Plaza Turf');
+  const [location, setLocation] = useState(existingGame?.location || 'Prime Turf Zone');
   const [amountPerPlayer, setAmountPerPlayer] = useState(
     existingGame?.amount_per_player?.toString() || '80'
   );

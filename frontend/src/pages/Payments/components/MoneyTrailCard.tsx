@@ -20,10 +20,10 @@ export interface MoneyTrailCardProps {
   onUndoMove?: (move: MoneyMove) => void;
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, children, prominent = false }: { title: string; children: React.ReactNode; prominent?: boolean }) {
   return (
     <section className="pt-4 mt-4 border-t border-white/5">
-      <h4 className="text-[13px] font-bold text-neutral-200 mb-2">{title}</h4>
+      <h4 className={prominent ? 'text-base font-bold text-white mb-2.5' : 'text-[13px] font-bold text-neutral-200 mb-2'}>{title}</h4>
       {children}
     </section>
   );
@@ -151,6 +151,31 @@ export function MoneyTrailCard({
         </ul>
       </div>
 
+      {(t.due.length > 0 || t.checking.length > 0) && (
+        <Section title="Still to pay" prominent>
+          <ul className="flex flex-wrap gap-2">
+            {t.due.map((d) => (
+              <li
+                key={`due-${d.userId}`}
+                className="text-[15px] font-semibold px-3 py-2 rounded-xl bg-neutral-950/70 border border-white/15 text-white tabular-nums"
+              >
+                {d.name} <span className="text-orange-300 font-bold">{rs(d.amount)}</span>
+                {d.topUp ? <span className="text-neutral-400 font-medium text-[13px]"> top-up</span> : null}
+              </li>
+            ))}
+            {t.checking.map((c) => (
+              <li
+                key={`chk-${c.userId}`}
+                className="text-[15px] font-semibold px-3 py-2 rounded-xl bg-amber-500/5 border border-amber-500/25 text-white tabular-nums"
+              >
+                {c.name} <span className="text-amber-300 font-bold">{rs(c.amount)}</span>
+                <span className="text-neutral-400 font-medium text-[13px]"> being checked</span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
       {t.holders.length > 0 && (
         <Section title="Who has the money">
           <ul className="divide-y divide-white/5">
@@ -161,31 +186,6 @@ export function MoneyTrailCard({
                   {holderDetail(h) && <p className="text-[11px] text-neutral-400">{holderDetail(h)}</p>}
                 </div>
                 <span className="text-sm font-bold text-emerald-300 tabular-nums shrink-0">{rs(h.amount)}</span>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
-
-      {(t.due.length > 0 || t.checking.length > 0) && (
-        <Section title="Still to pay">
-          <ul className="flex flex-wrap gap-1.5">
-            {t.due.map((d) => (
-              <li
-                key={`due-${d.userId}`}
-                className="text-xs px-2.5 py-1 rounded-lg bg-neutral-950/70 border border-white/10 text-neutral-200 tabular-nums"
-              >
-                {d.name} <span className="text-orange-300 font-semibold">{rs(d.amount)}</span>
-                {d.topUp ? <span className="text-neutral-400"> top-up</span> : null}
-              </li>
-            ))}
-            {t.checking.map((c) => (
-              <li
-                key={`chk-${c.userId}`}
-                className="text-xs px-2.5 py-1 rounded-lg bg-amber-500/5 border border-amber-500/20 text-neutral-200 tabular-nums"
-              >
-                {c.name} <span className="text-amber-300 font-semibold">{rs(c.amount)}</span>
-                <span className="text-neutral-400"> being checked</span>
               </li>
             ))}
           </ul>

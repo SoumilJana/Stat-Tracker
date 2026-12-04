@@ -1,4 +1,4 @@
-# StatTracker [![Version](https://img.shields.io/badge/version-v7.3-10b981.svg?style=flat-square)](#)
+# StatTracker [![Version](https://img.shields.io/badge/version-v7.4-10b981.svg?style=flat-square)](#)
 
 A high-performance football & futsal match tracking Progressive Web App (PWA) built with **React 19**, **Supabase**, **Tailwind CSS v4**, and **Framer Motion**.
 
@@ -35,6 +35,12 @@ StatTracker uses a two-tier **Major.Minor (`X.Y`)** versioning system:
 ---
 
 ## 📝 Changelog
+
+### v7.4
+- Once 10 players are in, the player count bar moves to the bottom of the Payments page.
+- The Turf money card shows Still to pay first, in bigger text, above who has the money.
+- New games default to Prime Turf Zone, and the weekly schedule uses it.
+- The Payments page header drops its subtitle.
 
 ### v7.3
 - The green checkmark beside a player now records them as paid by UPI (it used to record cash). Players already ticked on this week's game are corrected.

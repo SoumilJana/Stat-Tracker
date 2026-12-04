@@ -555,9 +555,6 @@ export default function Payments() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">Payments & Game Roster</h1>
-          <p className="text-neutral-400 mt-1 text-xs sm:text-sm">
-            Live player responses, 10-player threshold unlocking, and direct UPI settlements.
-          </p>
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-center">
@@ -617,8 +614,10 @@ export default function Payments() {
         onEditGame={() => setShowCreateGameModal(true)}
       />
 
-      {/* 2. Threshold Progress Bar */}
-      <ThresholdProgressBar activeCount={activeSquad.length} squadCapacity={game.squad_capacity} />
+      {/* 2. Player count: up top until the 10 are in, then it moves to the bottom */}
+      {activeSquad.length < 10 && (
+        <ThresholdProgressBar activeCount={activeSquad.length} squadCapacity={game.squad_capacity} />
+      )}
 
       {/* 3. Player Attendance Dock */}
       <RegistrationDock
@@ -674,6 +673,10 @@ export default function Payments() {
         holderOptions={isAdmin ? allPlayers : undefined}
         collectorName={moneyTrail?.collectorName}
       />
+
+      {activeSquad.length >= 10 && (
+        <ThresholdProgressBar activeCount={activeSquad.length} squadCapacity={game.squad_capacity} />
+      )}
 
       {/* Modals */}
       {showScheduleModal && (

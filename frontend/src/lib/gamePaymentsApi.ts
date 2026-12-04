@@ -420,7 +420,7 @@ export async function createOrUpdateGame(
       .insert({
         game_date: gameData.game_date,
         start_time: gameData.start_time,
-        location: gameData.location || 'Turf',
+        location: gameData.location || 'Prime Turf Zone',
         amount_per_player: gameData.amount_per_player ?? 80.00,
         total_turf_cost: gameData.total_turf_cost ?? 800.00,
         duration_minutes: gameData.duration_minutes ?? 60,
