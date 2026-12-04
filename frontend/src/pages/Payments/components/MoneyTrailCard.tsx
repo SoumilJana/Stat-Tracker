@@ -176,7 +176,7 @@ export function MoneyTrailCard({
                 className="text-xs px-2.5 py-1 rounded-lg bg-neutral-950/70 border border-white/10 text-neutral-200 tabular-nums"
               >
                 {d.name} <span className="text-orange-300 font-semibold">{rs(d.amount)}</span>
-                {d.topUp ? <span className="text-neutral-400"> top-up</span> : d.method === 'CASH' ? <span className="text-neutral-400"> cash</span> : null}
+                {d.topUp ? <span className="text-neutral-400"> top-up</span> : null}
               </li>
             ))}
             {t.checking.map((c) => (
