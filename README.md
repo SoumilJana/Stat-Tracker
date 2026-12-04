@@ -1,4 +1,4 @@
-# StatTracker [![Version](https://img.shields.io/badge/version-v7.2-10b981.svg?style=flat-square)](#)
+# StatTracker [![Version](https://img.shields.io/badge/version-v7.3-10b981.svg?style=flat-square)](#)
 
 A high-performance football & futsal match tracking Progressive Web App (PWA) built with **React 19**, **Supabase**, **Tailwind CSS v4**, and **Framer Motion**.
 
@@ -35,6 +35,9 @@ StatTracker uses a two-tier **Major.Minor (`X.Y`)** versioning system:
 ---
 
 ## 📝 Changelog
+
+### v7.3
+- The green checkmark beside a player now records them as paid by UPI (it used to record cash). Players already ticked on this week's game are corrected.
 
 ### v7.2
 - The Turf money card's Still to pay list shows just each name and amount, without repeating "cash".

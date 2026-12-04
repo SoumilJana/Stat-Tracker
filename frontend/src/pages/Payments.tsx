@@ -308,7 +308,7 @@ export default function Payments() {
     if (!game) return;
     try {
       await adminQuickVerifyPlayer(game.id, userId);
-      toast.success('Player marked as paid & verified!');
+      toast.success('Marked as paid by UPI.');
       await loadData(true);
     } catch (err: any) {
       toast.error(err.message || 'Failed to quick verify.');

@@ -230,7 +230,7 @@ export function PlayerRosterList({
                         type="button"
                         onClick={() => onQuickVerify(player.user_id)}
                         className="p-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 transition-all active:scale-95 flex items-center gap-1"
-                        title={player.payment?.method === 'CASH' ? 'Cash received: mark as paid' : 'Mark as Paid (Cash / In-Person)'}
+                        title="Paid by UPI: mark as paid"
                         aria-label={`Mark ${player.username} as paid`}
                       >
                         <ShieldCheck className="w-4 h-4" />
