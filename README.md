@@ -1,4 +1,4 @@
-# StatTracker [![Version](https://img.shields.io/badge/version-v7.6-10b981.svg?style=flat-square)](#)
+# StatTracker [![Version](https://img.shields.io/badge/version-v7.8-10b981.svg?style=flat-square)](#)
 
 A high-performance football & futsal match tracking Progressive Web App (PWA) built with **React 19**, **Supabase**, **Tailwind CSS v4**, and **Framer Motion**.
 
@@ -35,6 +35,10 @@ StatTracker uses a two-tier **Major.Minor (`X.Y`)** versioning system:
 ---
 
 ## 📝 Changelog
+
+### v7.8
+- Hall of Fame has a Share button. It shares the top 3 for each award (Golden Boot, Playmaker, Best Defender, Golden Glove, Man of the Season) with a link that opens that season.
+- Man of the Season shows again for seasons not yet sealed, and MOTM counts are back on the monthly leaderboard. The database had stopped returning them on 7 Nov.
 
 ### v7.6
 - Once a game on the Payments page has been turned into a match, a View Match button opens that match. Convert to Game no longer shows.

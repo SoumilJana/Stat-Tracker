@@ -1,11 +1,13 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Users, CheckCircle2, X, Lock, Trophy, BarChart3, Calendar, ChevronDown, Clock, ArrowRight } from 'lucide-react';
+import { Users, CheckCircle2, X, Lock, Trophy, BarChart3, Calendar, ChevronDown, Clock, ArrowRight, Share2 } from 'lucide-react';
 import { buildSeasons, getCurrentSeason } from '../lib/seasons';
+import { buildHallOfFameShareText, hallOfFameUrl, type ShareCategory } from '../lib/hallOfFameShare';
+import { executeMatchShare } from './ActiveMatch/utils/shareUtils';
 
 // ─────────────────────────────────────────────
 // Types
@@ -191,7 +193,12 @@ export default function Seasons() {
 
   const defaultSeason = useMemo(() => getCurrentSeason(seasons), [seasons]);
 
-  const [selectedNum, setSelectedNum] = useState(defaultSeason.number);
+  // A shared link opens on its season: /seasons?season=4
+  const [searchParams] = useSearchParams();
+  const [selectedNum, setSelectedNum] = useState(() => {
+    const fromLink = Number(searchParams.get('season'));
+    return seasons.some(s => s.number === fromLink) ? fromLink : defaultSeason.number;
+  });
   const [sealedSeasons, setSealedSeasons] = useState<SealedSeason[]>([]);
   const [profileMap, setProfileMap] = useState<Map<string, Profile>>(new Map());
   const allProfiles = useMemo(() => Array.from(profileMap.values()).sort((a,b) => a.username.localeCompare(b.username)), [profileMap]);
@@ -309,6 +316,51 @@ export default function Seasons() {
       toast.error('Failed to seal season: ' + error.message);
     }
     setSealing(false);
+  };
+
+  const handleShare = async () => {
+    const name = (pid: string | null | undefined) => p(pid)?.username || 'Unknown';
+    const fromSealed = (rows: { pid: string | null; val: number | null }[]) =>
+      rows.filter(r => r.pid).map(r => ({ name: name(r.pid), value: r.val ?? 0 }));
+    const top3 = (key: keyof Omit<RawStat, 'player_id'>) =>
+      [...liveStats]
+        .filter(s => s[key] > 0)
+        .sort((a, b) => b[key] - a[key] || b.goals - a.goals || b.assists - a.assists)
+        .slice(0, 3)
+        .map(s => ({ name: name(s.player_id), value: s[key] }));
+
+    const s = sealedData;
+    const categories: ShareCategory[] = [
+      { icon: '⚽', title: 'Golden Boot', unit: 'goals', entries: isSealed && s
+        ? fromSealed([{ pid: s.scorer_1_id, val: s.scorer_1_goals }, { pid: s.scorer_2_id, val: s.scorer_2_goals }, { pid: s.scorer_3_id, val: s.scorer_3_goals }])
+        : top3('goals') },
+      { icon: '🎯', title: 'Playmaker Award', unit: 'assists', entries: isSealed && s
+        ? fromSealed([{ pid: s.assister_1_id, val: s.assister_1_assists }, { pid: s.assister_2_id, val: s.assister_2_assists }, { pid: s.assister_3_id, val: s.assister_3_assists }])
+        : top3('assists') },
+      { icon: '🛡️', title: 'Best Defender', unit: 'awards', entries: isSealed && s
+        ? fromSealed([{ pid: s.defender_id, val: s.defender_awards }])
+        : top3('best_defender_awards') },
+      { icon: '🧤', title: 'Golden Glove', unit: 'clean sheets', entries: isSealed && s
+        ? fromSealed([{ pid: s.gk_id, val: s.gk_awards }])
+        : top3('best_gk_awards') },
+    ];
+    if (selectedNum >= 2) {
+      categories.push({ icon: '⭐', title: 'Man of the Season', unit: 'awards', entries: isSealed && s
+        ? fromSealed([{ pid: s.motm_id, val: s.motm_awards }])
+        : top3('motm_awards') });
+    }
+
+    const text = buildHallOfFameShareText({
+      seasonLabel: selectedSeason.label,
+      isSealed,
+      categories,
+      url: hallOfFameUrl(window.location.origin, selectedSeason.number),
+    });
+    const result = await executeMatchShare(text, `Hall of Fame · ${selectedSeason.label}`);
+    if (result.action === 'copied') {
+      if (result.success) toast.success('Copied to clipboard');
+      else toast.error('Could not share');
+    }
   };
 
   const now = new Date();
@@ -479,8 +531,15 @@ export default function Seasons() {
         )}
       </div>
 
-      <div className="mt-8 mb-4">
+      <div className="mt-8 mb-4 flex items-center justify-between gap-3">
         <h3 className="text-sm font-black uppercase tracking-widest text-neutral-400">Season Awards</h3>
+        <button
+          onClick={handleShare}
+          disabled={loading}
+          className="flex items-center gap-2 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-xs font-bold px-3 py-1.5 rounded-full transition-colors disabled:opacity-50"
+        >
+          <Share2 className="w-3.5 h-3.5" /> Share
+        </button>
       </div>
 
       {/* Panels */}
