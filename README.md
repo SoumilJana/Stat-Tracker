@@ -1,4 +1,4 @@
-# StatTracker [![Version](https://img.shields.io/badge/version-v7.8-10b981.svg?style=flat-square)](#)
+# StatTracker [![Version](https://img.shields.io/badge/version-v7.9-10b981.svg?style=flat-square)](#)
 
 A high-performance football & futsal match tracking Progressive Web App (PWA) built with **React 19**, **Supabase**, **Tailwind CSS v4**, and **Framer Motion**.
 
@@ -35,6 +35,13 @@ StatTracker uses a two-tier **Major.Minor (`X.Y`)** versioning system:
 ---
 
 ## 📝 Changelog
+
+### v7.9
+- Players can pay after the game ends. Anyone who played and hasn't been marked paid sees "You haven't paid" on Payments and the Dashboard, with Pay now, until the admin marks them paid.
+- Admins get a "Still unpaid from finished games" list on Payments, with Paid UPI and Paid cash buttons. A past game opens from it even after a newer game exists.
+- A game is marked finished when its match ends.
+- The match page shows who has paid for the game, and warns admins when the squad changed after the teams were set.
+- A match, its teams and players are saved together, so a failed save no longer leaves a half-made match behind.
 
 ### v7.8
 - Hall of Fame has a Share button. It shares the top 3 for each award (Golden Boot, Playmaker, Best Defender, Golden Glove, Man of the Season) with a link that opens that season.

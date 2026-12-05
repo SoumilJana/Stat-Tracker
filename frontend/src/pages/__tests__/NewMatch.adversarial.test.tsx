@@ -27,6 +27,7 @@ vi.mock('../../contexts/ToastContext', () => ({
 vi.mock('../../lib/supabase', () => ({
   supabase: {
     from: vi.fn(),
+    rpc: vi.fn(),
     functions: {
       invoke: vi.fn().mockResolvedValue({ data: null, error: null }),
     },
@@ -40,6 +41,7 @@ const mockPlayers = Array.from({ length: 30 }, (_, i) => ({
 }));
 
 function setupSupabaseMocks() {
+  vi.mocked(supabase.rpc).mockResolvedValue({ data: 'session-7v7-test', error: null } as any);
   vi.mocked(supabase.from).mockImplementation((table: string) => {
     if (table === 'profiles') {
       return {
@@ -414,7 +416,7 @@ describe('Milestone 2: New Match Configuration & Validation Adversarial Tests', 
       expect(mockToast.warning).toHaveBeenCalledWith(
         'Both teams need at least 7 starters for 7v7 Special Mode.'
       );
-      expect(supabase.from).not.toHaveBeenCalledWith('sessions');
+      expect(supabase.rpc).not.toHaveBeenCalled();
     });
 
     it('blocks scheduling when Team B has fewer than 7 starters', async () => {
@@ -440,7 +442,7 @@ describe('Milestone 2: New Match Configuration & Validation Adversarial Tests', 
       expect(mockToast.warning).toHaveBeenCalledWith(
         'Both teams need at least 7 starters for 7v7 Special Mode.'
       );
-      expect(supabase.from).not.toHaveBeenCalledWith('sessions');
+      expect(supabase.rpc).not.toHaveBeenCalled();
     });
 
     it('successfully schedules match and shows success summary with (Starter) and (Sub) markers', async () => {
@@ -469,7 +471,7 @@ describe('Milestone 2: New Match Configuration & Validation Adversarial Tests', 
       });
 
       // Verify sessions table called with SPECIAL_7V7
-      expect(supabase.from).toHaveBeenCalledWith('sessions');
+      expect(supabase.rpc).toHaveBeenCalledWith('create_match', expect.anything());
 
       // Verify WhatsApp match details summary text
       const summaryContainer = screen.getByText(/🏆 \*New Match Scheduled!\* 🏆/i);
@@ -506,7 +508,7 @@ describe('Milestone 2: New Match Configuration & Validation Adversarial Tests', 
         expect(screen.getByText('Match Scheduled!')).toBeInTheDocument();
       });
 
-      expect(supabase.from).toHaveBeenCalledWith('sessions');
+      expect(supabase.rpc).toHaveBeenCalledWith('create_match', expect.anything());
       expect(mockToast.warning).not.toHaveBeenCalled();
     });
 
@@ -567,7 +569,7 @@ describe('Milestone 2: New Match Configuration & Validation Adversarial Tests', 
         expect(screen.getByText('Match Scheduled!')).toBeInTheDocument();
       });
 
-      expect(supabase.from).toHaveBeenCalledWith('sessions');
+      expect(supabase.rpc).toHaveBeenCalledWith('create_match', expect.anything());
       expect(mockToast.warning).not.toHaveBeenCalled();
     });
 
@@ -582,7 +584,7 @@ describe('Milestone 2: New Match Configuration & Validation Adversarial Tests', 
       fireEvent.click(scheduleButton);
 
       expect(mockToast.warning).toHaveBeenCalledWith('Team A and Team B need at least 1 player.');
-      expect(supabase.from).not.toHaveBeenCalledWith('sessions');
+      expect(supabase.rpc).not.toHaveBeenCalled();
     });
 
     it('blocks Winner Stays mode when Team C is empty', async () => {
@@ -606,7 +608,7 @@ describe('Milestone 2: New Match Configuration & Validation Adversarial Tests', 
       fireEvent.click(scheduleButton);
 
       expect(mockToast.warning).toHaveBeenCalledWith('Team C needs at least 1 player for Winner Stays.');
-      expect(supabase.from).not.toHaveBeenCalledWith('sessions');
+      expect(supabase.rpc).not.toHaveBeenCalled();
     });
   });
 });

@@ -16,7 +16,8 @@ import type {
   RegistrationResponse,
   PaymentMethod,
   GameSchedule,
-  MoneyTrailData
+  MoneyTrailData,
+  UnpaidFinishedGame
 } from '../types/gamePayment';
 
 /**
@@ -722,4 +723,28 @@ export async function adminRecordMoneyMove(
 export async function adminDeleteMoneyMove(moveId: string): Promise<void> {
   const { error } = await supabase.rpc('admin_delete_money_move', { p_move_id: moveId });
   if (error) throw new Error(error.message);
+}
+
+/**
+ * Finished games still owed for: a player gets their own, an admin everyone's.
+ * Owing = played in the game's match and not marked paid yet.
+ */
+export async function fetchUnpaidFinishedGames(): Promise<UnpaidFinishedGame[]> {
+  const { data, error } = await supabase.rpc('get_unpaid_finished_games');
+  if (error) throw new Error(error.message);
+  return ((data as UnpaidFinishedGame[]) || []).map((r) => ({ ...r, amount: Number(r.amount) }));
+}
+
+/** Everyone on a team in the match made from this game */
+export async function fetchPlayedUserIds(gameId: string): Promise<string[]> {
+  const { data, error } = await supabase.rpc('game_played_user_ids', { p_game_id: gameId });
+  if (error) throw new Error(error.message);
+  return (data as string[]) || [];
+}
+
+/** The match (session) made from this game, if any */
+export async function fetchLinkedMatchId(gameId: string): Promise<string | null> {
+  const { data, error } = await supabase.from('sessions').select('id').eq('game_id', gameId).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data?.id ?? null;
 }

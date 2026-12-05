@@ -9,6 +9,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { buildSeasons, getCurrentSeason } from '../lib/seasons';
 
 import { useQuery } from '@tanstack/react-query';
+import { fetchUnpaidFinishedGames } from '../lib/gamePaymentsApi';
+import { PastDuesCard } from './Payments/components/PastDuesCard';
 
 function DashboardSkeleton() {
   return (
@@ -45,6 +47,18 @@ function DashboardSkeleton() {
       </div>
     </div>
   );
+}
+
+/** Finished games you played and haven't been marked paid for */
+function MyPastDues({ userId }: { userId?: string }) {
+  const { data: dues } = useQuery({
+    queryKey: ['my-past-dues', userId],
+    enabled: !!userId,
+    queryFn: () => fetchUnpaidFinishedGames().catch(() => []),
+  });
+  const mine = (dues ?? []).filter((d) => d.user_id === userId);
+  if (mine.length === 0) return null;
+  return <PastDuesCard dues={mine} currentUserId={userId} />;
 }
 
 export default function Dashboard() {
@@ -111,6 +125,8 @@ export default function Dashboard() {
           <NotificationsSetup />
         </div>
       </div>
+
+      <MyPastDues userId={profile?.id} />
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">

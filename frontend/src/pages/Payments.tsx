@@ -1,12 +1,16 @@
 import { useState, useEffect, useCallback, useMemo, useRef, useContext } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Calendar, PlusCircle, ShieldCheck, RefreshCw, CalendarClock, Swords } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Calendar, PlusCircle, ShieldCheck, RefreshCw, CalendarClock, Swords, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { ConfirmContext, type ConfirmOptions } from '../contexts/ConfirmContext';
 import { supabase } from '../lib/supabase';
 import {
   fetchLatestGame,
+  fetchGameById,
+  fetchUnpaidFinishedGames,
+  fetchPlayedUserIds,
+  fetchLinkedMatchId,
   fetchGameRegistrations,
   fetchGamePayments,
   fetchPaymentProfiles,
@@ -46,6 +50,7 @@ import { WeeklyScheduleModal } from './Payments/components/WeeklyScheduleModal';
 import { MoneyTrailCard } from './Payments/components/MoneyTrailCard';
 import { BookingSheet, type PlayerOption } from './Payments/components/BookingSheet';
 import { MoneyMoveSheet } from './Payments/components/MoneyMoveSheet';
+import { PastDuesCard } from './Payments/components/PastDuesCard';
 import type { HolderChoice } from './Payments/components/PaymentStatusSheet';
 import type {
   Game,
@@ -55,24 +60,17 @@ import type {
   RegistrationResponse,
   PaymentMethod,
   MoneyTrailData,
-  MoneyMove
+  MoneyMove,
+  UnpaidFinishedGame
 } from '../types/gamePayment';
-
-/** The match (session) made from this game, if any; extra, so never fails the page */
-async function fetchLinkedMatchId(gameId: string): Promise<string | null> {
-  try {
-    const { data, error } = await supabase.from('sessions').select('id').eq('game_id', gameId).maybeSingle();
-    if (error) return null;
-    return data?.id ?? null;
-  } catch {
-    return null;
-  }
-}
 
 export default function Payments() {
   const { user, profile } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
+  // ?game=<id> opens a past game (e.g. to pay for it after it ended)
+  const [searchParams] = useSearchParams();
+  const gameParam = searchParams.get('game');
   const confirmCtx = useContext(ConfirmContext);
   const askConfirm = (options: ConfirmOptions) =>
     confirmCtx ? confirmCtx.confirm(options) : Promise.resolve(window.confirm(options.title));
@@ -98,6 +96,10 @@ export default function Payments() {
   const [allPlayers, setAllPlayers] = useState<PlayerOption[]>([]);
   /** The match made from this game, once "Convert to Game" has been used */
   const [linkedMatchId, setLinkedMatchId] = useState<string | null>(null);
+  /** Who played in that match (they owe even if they never tapped IN) */
+  const [playedIds, setPlayedIds] = useState<string[]>([]);
+  /** Finished games still owed for: own for players, everyone's for admins */
+  const [pastDues, setPastDues] = useState<UnpaidFinishedGame[]>([]);
 
   const toastRef = useRef(toast);
   toastRef.current = toast;
@@ -108,20 +110,27 @@ export default function Payments() {
       if (!isSilent) setLoading(true);
       else setRefreshing(true);
 
-      const latestGame = await fetchLatestGame();
+      const [latestGame, dues] = await Promise.all([
+        gameParam ? fetchGameById(gameParam) : fetchLatestGame(),
+        // Extra: never block the page on it
+        fetchUnpaidFinishedGames().catch(() => [] as UnpaidFinishedGame[])
+      ]);
       setGame(latestGame);
+      setPastDues(dues);
 
       if (latestGame) {
-        const [regData, payData, profilesData, trail, matchId] = await Promise.all([
+        const [regData, payData, profilesData, trail, matchId, played] = await Promise.all([
           fetchGameRegistrations(latestGame.id),
           fetchGamePayments(latestGame.id),
           fetchPaymentProfiles().catch(() => DEFAULT_PAYMENT_PROFILES),
           // The money trail is extra: never block the page on it
           fetchMoneyTrail(latestGame.id).catch(() => null),
-          fetchLinkedMatchId(latestGame.id)
+          fetchLinkedMatchId(latestGame.id).catch(() => null),
+          fetchPlayedUserIds(latestGame.id).catch(() => [] as string[])
         ]);
 
         setLinkedMatchId(matchId);
+        setPlayedIds(played);
         setRegistrations(regData);
         setPayments(payData);
         setTrailData(trail);
@@ -136,7 +145,7 @@ export default function Payments() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [gameParam]);
 
   useEffect(() => {
     loadData();
@@ -228,7 +237,10 @@ export default function Payments() {
   // Current user states
   const currentRegistration = registrations.find((r) => r.user_id === user?.id);
   const currentPayment = payments.find((p) => p.user_id === user?.id);
-  const isUserInSquad = activeSquad.some((p) => p.user_id === user?.id);
+  const isGameOverEarly = game?.status === 'COMPLETED';
+  // After the game, anyone who played in its match owes for it
+  const isUserInSquad =
+    activeSquad.some((p) => p.user_id === user?.id) || (isGameOverEarly && !!user && playedIds.includes(user.id));
   const isUserWaitlisted = waitingList.some((p) => p.user_id === user?.id);
   const isPaymentUnlocked = (game?.payment_opened_at !== null && game?.payment_opened_at !== undefined) || activeSquad.length >= 10;
   const waitlistCanPay = canWaitlistPay(activeSquad, isPaymentUnlocked);
@@ -483,6 +495,27 @@ export default function Payments() {
     }
   };
 
+  const handleMarkPastPaid = async (gameId: string, userId: string, choice: PaymentStatusChoice) => {
+    try {
+      await adminSetPaymentStatus(gameId, userId, choice);
+      toast.success('Marked paid.');
+      await loadData(true);
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to mark paid.');
+    }
+  };
+
+  // Your own due for the game on screen is handled by the payment card below
+  const visibleDues = pastDues.filter((d) => !(game && d.game_id === game.id && d.user_id === user?.id));
+  const pastDuesCard = (
+    <PastDuesCard
+      dues={visibleDues}
+      currentUserId={user?.id}
+      isAdmin={isAdmin}
+      onMarkPaid={isAdmin ? handleMarkPastPaid : undefined}
+    />
+  );
+
   const handleSaveGame = async (gameData: Partial<Game>) => {
     try {
       const saved = await createOrUpdateGame(gameData);
@@ -513,6 +546,8 @@ export default function Payments() {
             Track match dues, player registrations, and automated UPI settlements.
           </p>
         </div>
+
+        {pastDuesCard}
 
         <div className="bg-neutral-900 border border-white/10 rounded-3xl p-8 sm:p-14 text-center shadow-2xl relative overflow-hidden">
           <div className="w-16 h-16 rounded-2xl bg-neutral-800 border border-white/10 flex items-center justify-center text-neutral-400 mx-auto mb-4">
@@ -631,6 +666,18 @@ export default function Payments() {
           )}
         </div>
       </div>
+
+      {gameParam && (
+        <Link
+          to="/payments"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-400 hover:text-white"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Back to the current game
+        </Link>
+      )}
+
+      {pastDuesCard}
 
       {/* 1. Game Header Card */}
       <GameHeader

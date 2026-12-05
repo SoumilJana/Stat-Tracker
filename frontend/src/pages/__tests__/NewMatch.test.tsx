@@ -27,6 +27,7 @@ vi.mock('../../contexts/ToastContext', () => ({
 vi.mock('../../lib/supabase', () => ({
   supabase: {
     from: vi.fn(),
+    rpc: vi.fn(),
     functions: {
       invoke: vi.fn().mockResolvedValue({ data: null, error: null }),
     },
@@ -40,6 +41,7 @@ const mockPlayers = Array.from({ length: 30 }, (_, i) => ({
 }));
 
 function setupSupabaseMocks(options?: { sessionError?: Error }) {
+  vi.mocked(supabase.rpc).mockResolvedValue((options?.sessionError ? { data: null, error: options.sessionError } : { data: 'session-7v7-test', error: null }) as any);
   vi.mocked(supabase.from).mockImplementation((table: string) => {
     if (table === 'profiles') {
       return {
@@ -345,7 +347,7 @@ describe('NewMatch: 7v7 Special Mode (SPECIAL_7V7) Unit Test Suite', () => {
       expect(mockToast.warning).toHaveBeenCalledWith(
         'Both teams need at least 7 starters for 7v7 Special Mode.'
       );
-      expect(supabase.from).not.toHaveBeenCalledWith('sessions');
+      expect(supabase.rpc).not.toHaveBeenCalled();
     });
 
     it('blocks scheduling when Team A has only 6 starters (< 7) and Team B has 7 starters', async () => {
@@ -372,7 +374,7 @@ describe('NewMatch: 7v7 Special Mode (SPECIAL_7V7) Unit Test Suite', () => {
       expect(mockToast.warning).toHaveBeenCalledWith(
         'Both teams need at least 7 starters for 7v7 Special Mode.'
       );
-      expect(supabase.from).not.toHaveBeenCalledWith('sessions');
+      expect(supabase.rpc).not.toHaveBeenCalled();
     });
 
     it('blocks scheduling when Team A has 7 starters and Team B has only 6 starters (< 7)', async () => {
@@ -399,7 +401,7 @@ describe('NewMatch: 7v7 Special Mode (SPECIAL_7V7) Unit Test Suite', () => {
       expect(mockToast.warning).toHaveBeenCalledWith(
         'Both teams need at least 7 starters for 7v7 Special Mode.'
       );
-      expect(supabase.from).not.toHaveBeenCalledWith('sessions');
+      expect(supabase.rpc).not.toHaveBeenCalled();
     });
 
     it('successfully schedules match when both teams have at least 7 starters', async () => {
@@ -427,9 +429,12 @@ describe('NewMatch: 7v7 Special Mode (SPECIAL_7V7) Unit Test Suite', () => {
         expect(screen.getByText('Match Scheduled!')).toBeInTheDocument();
       });
 
-      expect(supabase.from).toHaveBeenCalledWith('sessions');
-      expect(supabase.from).toHaveBeenCalledWith('teams');
-      expect(supabase.from).toHaveBeenCalledWith('team_players');
+      expect(supabase.rpc).toHaveBeenCalledWith('create_match', expect.anything());
+      // Both teams saved in the same call (8 and 7)
+      const args = vi.mocked(supabase.rpc).mock.calls[0][1] as any;
+      expect(args.p_teams).toHaveLength(2);
+      expect(args.p_teams[0]).toHaveLength(8);
+      expect(args.p_teams[1]).toHaveLength(7);
       expect(supabase.functions.invoke).toHaveBeenCalledWith('send-push-notification', expect.any(Object));
       expect(mockToast.warning).not.toHaveBeenCalled();
     });
@@ -511,7 +516,7 @@ describe('NewMatch: 7v7 Special Mode (SPECIAL_7V7) Unit Test Suite', () => {
       expect(screen.getByText('Copied!')).toBeInTheDocument();
     });
 
-    it('navigates to /matches when Go to Matches button is clicked', async () => {
+    it('opens the new match when Open Match is clicked', async () => {
       render(<NewMatch />);
       await waitFor(() => {
         expect(screen.getAllByText('User_01').length).toBeGreaterThan(0);
@@ -530,11 +535,11 @@ describe('NewMatch: 7v7 Special Mode (SPECIAL_7V7) Unit Test Suite', () => {
       fireEvent.click(screen.getByRole('button', { name: /schedule match/i }));
 
       await waitFor(() => {
-        expect(screen.getByRole('button', { name: /go to matches/i })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /open match/i })).toBeInTheDocument();
       });
 
-      fireEvent.click(screen.getByRole('button', { name: /go to matches/i }));
-      expect(mockNavigate).toHaveBeenCalledWith('/matches');
+      fireEvent.click(screen.getByRole('button', { name: /open match/i }));
+      expect(mockNavigate).toHaveBeenCalledWith('/matches/session-7v7-test');
     });
   });
 

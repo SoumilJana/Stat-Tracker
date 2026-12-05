@@ -182,18 +182,21 @@ export default function NewMatch() {
     setSubmitting(true);
 
     try {
-      // 1. Create session
-      const { data: session, error: sessionError } = await supabase
-        .from('sessions')
-        .insert({ 
-          location, 
-          mode: mode, 
-          status: 'SCHEDULED',
-          date: new Date(`${date}T${time}:00`).toISOString(),
-          ...(gameId ? { game_id: gameId } : {})
-        })
-        .select()
-        .single();
+      // Session, teams and players are saved together: all or nothing
+      const teamLists = [teamA, teamB];
+      if (mode === 'WINNER_STAYS') {
+        teamLists.push(teamC);
+        if (numTeams >= 4) teamLists.push(teamD);
+        if (numTeams === 5) teamLists.push(teamE);
+      }
+
+      const { data: sessionId, error: sessionError } = await supabase.rpc('create_match', {
+        p_location: location,
+        p_mode: mode,
+        p_date: new Date(`${date}T${time}:00`).toISOString(),
+        p_teams: teamLists,
+        p_game_id: gameId
+      });
 
       if (sessionError) {
         // Someone already made the match for this game
@@ -207,45 +210,8 @@ export default function NewMatch() {
         }
         throw sessionError;
       }
+      const session = { id: sessionId as string };
       setCreatedSessionId(session.id);
-
-      // 2. Create Teams
-      const teamsToInsert = [
-        { session_id: session.id, name: 'Team A' },
-        { session_id: session.id, name: 'Team B' }
-      ];
-      
-      if (mode === 'WINNER_STAYS') {
-        teamsToInsert.push({ session_id: session.id, name: 'Team C' });
-        if (numTeams >= 4) teamsToInsert.push({ session_id: session.id, name: 'Team D' });
-        if (numTeams === 5) teamsToInsert.push({ session_id: session.id, name: 'Team E' });
-      }
-
-      const { data: teams, error: teamsError } = await supabase
-        .from('teams')
-        .insert(teamsToInsert)
-        .select();
-
-      if (teamsError) throw teamsError;
-
-      // 3. Assign Players to Teams
-      const teamPlayersData = [
-        ...teamA.map(playerId => ({ team_id: teams[0].id, player_id: playerId })),
-        ...teamB.map(playerId => ({ team_id: teams[1].id, player_id: playerId }))
-      ];
-      
-      if (mode === 'WINNER_STAYS') {
-        teamPlayersData.push(...teamC.map(playerId => ({ team_id: teams[2].id, player_id: playerId })));
-        if (numTeams >= 4) {
-          teamPlayersData.push(...teamD.map(playerId => ({ team_id: teams[3].id, player_id: playerId })));
-        }
-        if (numTeams === 5) {
-          teamPlayersData.push(...teamE.map(playerId => ({ team_id: teams[4].id, player_id: playerId })));
-        }
-      }
-
-      const { error: tpError } = await supabase.from('team_players').insert(teamPlayersData);
-      if (tpError) throw tpError;
 
       // Trigger push notification
       try {

@@ -199,3 +199,16 @@ export interface MoneyTrailData {
   /** user_id -> username */
   names: Record<string, string>;
 }
+
+/** A finished game someone played and hasn't been marked paid for */
+export interface UnpaidFinishedGame {
+  game_id: string;
+  game_date: string;
+  location: string;
+  amount: number;
+  user_id: string;
+  username: string | null;
+  /** null: nothing reported; AWAITING_VERIFICATION: says they paid by UPI */
+  status: PaymentStatus | null;
+  method: PaymentMethod | null;
+}

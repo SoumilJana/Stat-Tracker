@@ -18,6 +18,7 @@ import { WinnerStaysClock } from './ActiveMatch/timer/WinnerStaysClock';
 import { WinnerStaysGoalEntry } from './ActiveMatch/components/WinnerStaysGoalEntry';
 import { LiveGoalBoard } from './ActiveMatch/components/LiveGoalBoard';
 import { useStablePitchSides } from './ActiveMatch/utils/stablePitchSides';
+import { MatchPaymentsCard } from './ActiveMatch/components/MatchPaymentsCard';
 
 export default function ActiveMatch() {
   const { profile } = useAuth();
@@ -158,6 +159,17 @@ export default function ActiveMatch() {
         onDeleteMatch={deleteMatch}
         onOpenBulk={() => setShowBulkImport(true)}
       />
+
+      {/* Game this match was made from: payments and squad changes */}
+      {session.game_id && (
+        <MatchPaymentsCard
+          gameId={session.game_id}
+          teams={teams}
+          teamPlayers={teamPlayers}
+          isAdmin={profile?.role === 'admin'}
+          isCompleted={session.status === 'COMPLETED'}
+        />
+      )}
 
       {/* Score box / post-match podium (live matches show scores in the board below) */}
       {!isCompactLiveBoard && (
