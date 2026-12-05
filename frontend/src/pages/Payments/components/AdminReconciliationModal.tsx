@@ -17,6 +17,8 @@ export interface AdminReconciliationModalProps {
   onSettleFeeDifference?: (paymentId: string) => Promise<void>;
   onClose: () => void;
   onNavigateToMatch?: (gameId: string) => void;
+  /** The game has already been turned into a match */
+  hasMatch?: boolean;
   /** Mark a player OUT (refund flagged if they paid; waiting list moves up) */
   onRemovePlayer?: (userId: string, username: string) => void;
   /** user_id -> username, used to name players owed a refund */
@@ -36,6 +38,7 @@ export function AdminReconciliationModal({
   onSettleFeeDifference,
   onClose,
   onNavigateToMatch,
+  hasMatch = false,
   onRemovePlayer,
   playerNames = {}
 }: AdminReconciliationModalProps) {
@@ -335,7 +338,7 @@ export function AdminReconciliationModal({
                   onClick={() => onNavigateToMatch(game.id)}
                   className="px-4 py-2 rounded-xl bg-blue-500 hover:bg-blue-400 text-neutral-950 font-bold text-xs flex items-center gap-1.5 shadow-md active:scale-95 transition-all shrink-0"
                 >
-                  <span>Start Match Now</span>
+                  <span>{hasMatch ? 'Open Match' : 'Start Match Now'}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               )}

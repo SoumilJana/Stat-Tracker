@@ -38,12 +38,18 @@ export default function NewMatch() {
   const [submitting, setSubmitting] = useState(false);
   const [matchCreated, setMatchCreated] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [createdSessionId, setCreatedSessionId] = useState<string | null>(null);
+  const [gameId] = useState<string | null>(() =>
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('game_id') : null
+  );
 
   useEffect(() => {
-    const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-    const gameId = searchParams ? searchParams.get('game_id') : null;
-
     if (gameId) {
+      // This game already became a match: open it instead of making another
+      supabase.from('sessions').select('id').eq('game_id', gameId).maybeSingle().then(({ data }) => {
+        if (data?.id) navigate(`/matches/${data.id}`, { replace: true });
+      });
+
       // Load specific confirmed game roster from Payments
       Promise.all([
         supabase.from('games').select('*').eq('id', gameId).single(),
@@ -183,12 +189,25 @@ export default function NewMatch() {
           location, 
           mode: mode, 
           status: 'SCHEDULED',
-          date: new Date(`${date}T${time}:00`).toISOString() 
+          date: new Date(`${date}T${time}:00`).toISOString(),
+          ...(gameId ? { game_id: gameId } : {})
         })
         .select()
         .single();
-      
-      if (sessionError) throw sessionError;
+
+      if (sessionError) {
+        // Someone already made the match for this game
+        if (gameId && sessionError.code === '23505') {
+          const { data: existing } = await supabase.from('sessions').select('id').eq('game_id', gameId).maybeSingle();
+          if (existing?.id) {
+            toast.info('This game already has a match.');
+            navigate(`/matches/${existing.id}`, { replace: true });
+            return;
+          }
+        }
+        throw sessionError;
+      }
+      setCreatedSessionId(session.id);
 
       // 2. Create Teams
       const teamsToInsert = [
@@ -312,10 +331,10 @@ export default function NewMatch() {
               {copied ? 'Copied!' : 'Copy Details'}
             </button>
             <button 
-              onClick={() => navigate('/matches')}
+              onClick={() => navigate(createdSessionId ? `/matches/${createdSessionId}` : '/matches')}
               className="bg-white/5 text-white border border-white/10 px-8 py-4 rounded-full font-black text-sm tracking-widest uppercase hover:bg-white/10 transition-all flex items-center justify-center gap-2"
             >
-              Go to Matches
+              {createdSessionId ? 'Open Match' : 'Go to Matches'}
               <ArrowRight className="w-5 h-5" />
             </button>
           </div>

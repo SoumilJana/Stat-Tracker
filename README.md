@@ -1,4 +1,4 @@
-# StatTracker [![Version](https://img.shields.io/badge/version-v7.5-10b981.svg?style=flat-square)](#)
+# StatTracker [![Version](https://img.shields.io/badge/version-v7.6-10b981.svg?style=flat-square)](#)
 
 A high-performance football & futsal match tracking Progressive Web App (PWA) built with **React 19**, **Supabase**, **Tailwind CSS v4**, and **Framer Motion**.
 
@@ -35,6 +35,11 @@ StatTracker uses a two-tier **Major.Minor (`X.Y`)** versioning system:
 ---
 
 ## 📝 Changelog
+
+### v7.6
+- Once a game on the Payments page has been turned into a match, a View Match button opens that match. Convert to Game no longer shows.
+- In the Admin Center, Start Match Now becomes Open Match for a game that already has a match.
+- A game can only become one match: opening the new-match page for it again goes straight to the existing match.
 
 ### v7.5
 - A payment stays with whoever received it. Changing who to pay only affects payments marked paid after the change.

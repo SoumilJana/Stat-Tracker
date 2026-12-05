@@ -58,6 +58,17 @@ import type {
   MoneyMove
 } from '../types/gamePayment';
 
+/** The match (session) made from this game, if any; extra, so never fails the page */
+async function fetchLinkedMatchId(gameId: string): Promise<string | null> {
+  try {
+    const { data, error } = await supabase.from('sessions').select('id').eq('game_id', gameId).maybeSingle();
+    if (error) return null;
+    return data?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export default function Payments() {
   const { user, profile } = useAuth();
   const toast = useToast();
@@ -85,6 +96,8 @@ export default function Payments() {
   const [moveSheet, setMoveSheet] = useState<{ prefill?: Transfer } | null>(null);
   const [trailData, setTrailData] = useState<MoneyTrailData | null>(null);
   const [allPlayers, setAllPlayers] = useState<PlayerOption[]>([]);
+  /** The match made from this game, once "Convert to Game" has been used */
+  const [linkedMatchId, setLinkedMatchId] = useState<string | null>(null);
 
   const toastRef = useRef(toast);
   toastRef.current = toast;
@@ -99,14 +112,16 @@ export default function Payments() {
       setGame(latestGame);
 
       if (latestGame) {
-        const [regData, payData, profilesData, trail] = await Promise.all([
+        const [regData, payData, profilesData, trail, matchId] = await Promise.all([
           fetchGameRegistrations(latestGame.id),
           fetchGamePayments(latestGame.id),
           fetchPaymentProfiles().catch(() => DEFAULT_PAYMENT_PROFILES),
           // The money trail is extra: never block the page on it
-          fetchMoneyTrail(latestGame.id).catch(() => null)
+          fetchMoneyTrail(latestGame.id).catch(() => null),
+          fetchLinkedMatchId(latestGame.id)
         ]);
 
+        setLinkedMatchId(matchId);
         setRegistrations(regData);
         setPayments(payData);
         setTrailData(trail);
@@ -231,7 +246,7 @@ export default function Payments() {
   const hasKickedOff = kickoff !== null && Date.now() >= kickoff.getTime();
   const isUserIn = currentRegistration?.response === 'IN';
   const inCount = activeSquad.length + waitingList.length;
-  const canConvertToGame = isAdmin && !isGameOver && inCount >= 10;
+  const canConvertToGame = isAdmin && !isGameOver && inCount >= 10 && !linkedMatchId;
 
   const registrationNotice = isGameOver
     ? 'This game is finished.'
@@ -580,6 +595,18 @@ export default function Payments() {
             </button>
           )}
 
+          {linkedMatchId && (
+            <button
+              type="button"
+              onClick={() => navigate(`/matches/${linkedMatchId}`)}
+              className="px-3.5 py-2 rounded-xl bg-primary-500 hover:bg-primary-400 text-neutral-950 text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 shadow-sm"
+              title="Open the match made from this game"
+            >
+              <Swords className="w-4 h-4" />
+              <span>View Match</span>
+            </button>
+          )}
+
           {canConvertToGame && (
             <button
               type="button"
@@ -724,9 +751,10 @@ export default function Payments() {
           onSettleRefund={handleSettleRefund}
           onSettleFeeDifference={handleSettleFeeDifference}
           onClose={() => setShowReconciliationModal(false)}
+          hasMatch={!!linkedMatchId}
           onNavigateToMatch={(gameId) => {
             setShowReconciliationModal(false);
-            navigate(`/matches/new?game_id=${gameId}`);
+            navigate(linkedMatchId ? `/matches/${linkedMatchId}` : `/matches/new?game_id=${gameId}`);
           }}
         />
       )}

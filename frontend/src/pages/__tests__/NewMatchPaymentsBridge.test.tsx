@@ -66,6 +66,8 @@ describe('Phase 5: NewMatch Payments Bridge Integration', () => {
       return {
         select: vi.fn().mockReturnThis(),
         neq: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
         order: vi.fn().mockResolvedValue({ data: [], error: null })
       };
     });
@@ -133,6 +135,8 @@ describe('Phase 5: NewMatch Payments Bridge Integration', () => {
       return {
         select: vi.fn().mockReturnThis(),
         neq: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
         order: vi.fn().mockResolvedValue({ data: [], error: null })
       };
     });
@@ -194,6 +198,8 @@ describe('Phase 5: NewMatch Payments Bridge Integration', () => {
       return {
         select: vi.fn().mockReturnThis(),
         neq: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
         order: vi.fn().mockResolvedValue({ data: [], error: null })
       };
     });
@@ -232,7 +238,7 @@ describe('Phase 5: NewMatch Payments Bridge Integration', () => {
       if (table === 'game_registrations') {
         return { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), order: vi.fn().mockResolvedValue({ data: regs, error: null }) };
       }
-      return { select: vi.fn().mockReturnThis(), neq: vi.fn().mockReturnThis(), order: vi.fn().mockResolvedValue({ data: everyone, error: null }) };
+      return { select: vi.fn().mockReturnThis(), neq: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }), order: vi.fn().mockResolvedValue({ data: everyone, error: null }) };
     });
 
     delete (window as any).location;
