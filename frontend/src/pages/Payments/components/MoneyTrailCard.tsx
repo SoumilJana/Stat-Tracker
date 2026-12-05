@@ -247,7 +247,7 @@ export function MoneyTrailCard({
               <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
               <span className="tabular-nums">
                 {rs(t.turfDue)} left to pay the turf
-                {t.turfDue - t.turfShort > 0 && t.collectorName ? `: ${t.collectorName} has ${rs(t.turfDue - t.turfShort)} for it` : ''}, the rest comes in as everyone pays.
+                {t.turfDue - t.turfShort > 0 && t.potName ? `: ${t.potName} has ${rs(t.turfDue - t.turfShort)} for it` : ''}, the rest comes in as everyone pays.
               </span>
             </li>
           )}
@@ -272,7 +272,7 @@ export function MoneyTrailCard({
           ))}
           {t.extra > 0 && (
             <li className="text-xs text-neutral-300 tabular-nums">
-              {rs(t.extra)} extra with {t.collectorName}.
+              {rs(t.extra)} extra with {t.potName}.
             </li>
           )}
         </ul>

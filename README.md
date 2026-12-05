@@ -1,4 +1,4 @@
-# StatTracker [![Version](https://img.shields.io/badge/version-v7.4-10b981.svg?style=flat-square)](#)
+# StatTracker [![Version](https://img.shields.io/badge/version-v7.5-10b981.svg?style=flat-square)](#)
 
 A high-performance football & futsal match tracking Progressive Web App (PWA) built with **React 19**, **Supabase**, **Tailwind CSS v4**, and **Framer Motion**.
 
@@ -35,6 +35,11 @@ StatTracker uses a two-tier **Major.Minor (`X.Y`)** versioning system:
 ---
 
 ## 📝 Changelog
+
+### v7.5
+- A payment stays with whoever received it. Changing who to pay only affects payments marked paid after the change.
+- When the collector hands the money to someone else, say the booker, that person gathers the rest and pays the turf. The app no longer asks for it back.
+- Who has the money shows who handed it over, e.g. "from Soumil".
 
 ### v7.4
 - Once 10 players are in, the player count bar moves to the bottom of the Payments page.

@@ -12,9 +12,10 @@
  *     out. Net zero when advance = fee; owed back when they don't play.
  *   - Every other paid share is held by someone (holder_id) or went straight
  *     to the turf counter.
- *   - Hand-overs route through the collector: everyone passes money to the
- *     collector, the collector pays the turf balance and reimburses anyone
- *     out of pocket.
+ *   - Hand-overs route through whoever gathers the money: the collector, or
+ *     the last person the money was handed to (say the collector hands it all
+ *     to the booker). They pay the turf balance and reimburse anyone out of
+ *     pocket; nobody is asked to hand money back.
  */
 
 import type { MoneyTrailData, PaymentMethod } from '../types/gamePayment';
@@ -41,6 +42,8 @@ export interface HolderLine {
   cash: number;
   /** Includes the holder's own share */
   ownShare: boolean;
+  /** Handed to them by others, e.g. "Soumil" */
+  from: string[];
 }
 
 export interface PersonAmount {
@@ -78,6 +81,9 @@ export interface MoneyTrail {
   bookerName: string | null;
   collectorId: string | null;
   collectorName: string | null;
+  /** Gathers the money and pays the turf: the collector, or whoever it was handed to */
+  potId: string | null;
+  potName: string | null;
   /** Money from players for this game: paid shares, the booker's included */
   collected: number;
   /** Paid to the turf so far (advance, counter cash, recorded turf payments) */
@@ -193,10 +199,19 @@ export function buildMoneyTrail(game: TrailGame, data: MoneyTrailData, roster: T
     }
   }
 
+  const handedFrom = new Map<string, string[]>();
   for (const m of data.moves) {
     if (m.from_user) add(m.from_user, -m.amount);
     if (m.to_turf) turfPaid += m.amount;
-    else if (m.to_user) add(m.to_user, m.amount);
+    else if (m.to_user) {
+      add(m.to_user, m.amount);
+      if (m.from_user) {
+        const list = handedFrom.get(m.to_user) ?? [];
+        const name = nameOf(m.from_user);
+        if (!list.includes(name)) list.push(name);
+        handedFrom.set(m.to_user, list);
+      }
+    }
   }
 
   turfPaid = r2(turfPaid);
@@ -207,11 +222,14 @@ export function buildMoneyTrail(game: TrailGame, data: MoneyTrailData, roster: T
     .filter(([, amt]) => amt > 0)
     .map(([id, amt]) => {
       const b = breakdown.get(id);
-      return { userId: id, name: nameOf(id), amount: amt, upi: b?.upi ?? 0, cash: b?.cash ?? 0, ownShare: b?.own ?? false };
+      return {
+        userId: id, name: nameOf(id), amount: amt, upi: b?.upi ?? 0, cash: b?.cash ?? 0,
+        ownShare: b?.own ?? false, from: handedFrom.get(id) ?? []
+      };
     })
     .sort((a, b) => b.amount - a.amount);
   if (unassigned > 0) {
-    holders.push({ userId: null, name: 'Unassigned account', amount: r2(unassigned), upi: 0, cash: 0, ownShare: false });
+    holders.push({ userId: null, name: 'Unassigned account', amount: r2(unassigned), upi: 0, cash: 0, ownShare: false, from: [] });
   }
 
   const outOfPocket: PersonAmount[] = [...hold.entries()]
@@ -219,18 +237,29 @@ export function buildMoneyTrail(game: TrailGame, data: MoneyTrailData, roster: T
     .map(([id, amt]) => ({ userId: id, name: nameOf(id), amount: r2(-amt) }))
     .sort((a, b) => b.amount - a.amount);
 
-  // Suggested hand-overs, routed through the collector
+  // Who gathers the money: the last person it was handed to who still holds
+  // some (a reimbursement leaves them at zero), else the collector.
+  let potId = collectorId;
+  for (let i = data.moves.length - 1; i >= 0; i--) {
+    const to = data.moves[i].to_user;
+    if (to && (hold.get(to) ?? 0) > 0) {
+      potId = to;
+      break;
+    }
+  }
+
+  // Suggested hand-overs, routed through whoever gathers the money
   const transfers: Transfer[] = [];
   let turfShort = 0;
   let extra = 0;
   const unrecovered: PersonAmount[] = [];
 
-  if (collectorId) {
+  if (potId) {
     const work = new Map(hold);
-    let pot = work.get(collectorId) ?? 0;
+    let pot = work.get(potId) ?? 0;
     for (const [id, amt] of work) {
-      if (id !== collectorId && amt > 0) {
-        transfers.push({ fromId: id, fromName: nameOf(id), toId: collectorId, toName: nameOf(collectorId), amount: amt });
+      if (id !== potId && amt > 0) {
+        transfers.push({ fromId: id, fromName: nameOf(id), toId: potId, toName: nameOf(potId), amount: amt });
         pot = r2(pot + amt);
         work.set(id, 0);
       }
@@ -241,21 +270,21 @@ export function buildMoneyTrail(game: TrailGame, data: MoneyTrailData, roster: T
       const pay = Math.max(0, Math.min(pot, turfDue));
       const ready = due.length === 0 && checking.length === 0;
       if (pay > 0 && (ready || pay >= turfDue)) {
-        transfers.push({ fromId: collectorId, fromName: nameOf(collectorId), toId: null, toName: 'Turf', amount: r2(pay) });
+        transfers.push({ fromId: potId, fromName: nameOf(potId), toId: null, toName: 'Turf', amount: r2(pay) });
       }
       turfShort = r2(turfDue - pay);
       pot = r2(pot - pay);
     }
     for (const person of outOfPocket) {
-      if (person.userId === collectorId) continue;
+      if (person.userId === potId) continue;
       const pay = Math.max(0, Math.min(pot, person.amount));
       if (pay > 0) {
-        transfers.push({ fromId: collectorId, fromName: nameOf(collectorId), toId: person.userId, toName: person.name, amount: r2(pay) });
+        transfers.push({ fromId: potId, fromName: nameOf(potId), toId: person.userId, toName: person.name, amount: r2(pay) });
         pot = r2(pot - pay);
       }
       if (person.amount - pay > 0) unrecovered.push({ ...person, amount: r2(person.amount - pay) });
     }
-    if (pot < 0) unrecovered.unshift({ userId: collectorId, name: nameOf(collectorId), amount: r2(-pot) });
+    if (pot < 0) unrecovered.unshift({ userId: potId, name: nameOf(potId), amount: r2(-pot) });
     extra = pot > 0 ? pot : 0;
   }
 
@@ -272,6 +301,8 @@ export function buildMoneyTrail(game: TrailGame, data: MoneyTrailData, roster: T
     bookerName: bookerId ? nameOf(bookerId) : null,
     collectorId,
     collectorName: collectorId ? nameOf(collectorId) : null,
+    potId,
+    potName: potId ? nameOf(potId) : null,
     collected,
     turfPaid,
     turfDue,
@@ -298,7 +329,8 @@ export function holderDetail(h: HolderLine): string {
   const parts: string[] = [];
   if (h.upi) parts.push(`${h.upi} UPI`);
   if (h.cash) parts.push(`${h.cash} cash`);
-  if (h.ownShare) parts.push('own share');
+  if (h.from.length) parts.push(`from ${h.from.join(', ')}`);
+  else if (h.ownShare) parts.push('own share');
   return parts.join(', ');
 }
 
@@ -327,7 +359,7 @@ export function formatMoneyTrailLines(t: MoneyTrail): string[] {
   for (const r of t.refunds) lines.push(`${r.holderName} to refund ${r.name} ${rs(r.amount)}`);
   for (const u of t.unrecovered) lines.push(`${u.name} is ${rs(u.amount)} out of pocket`);
   if (t.expectedGap < 0) lines.push(`${rs(-t.expectedGap)} short even if everyone pays`);
-  if (t.extra > 0) lines.push(`${rs(t.extra)} extra with ${t.collectorName}`);
+  if (t.extra > 0) lines.push(`${rs(t.extra)} extra with ${t.potName}`);
 
   lines.push(t.turfDue > 0 ? `${rs(t.turfDue)} still owed to the turf` : t.settled ? 'Turf paid, all square' : 'Turf paid');
   return lines;

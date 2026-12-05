@@ -52,7 +52,7 @@ describe('buildMoneyTrail — this week (Rick booked, Soumil collects)', () => {
     expect(t.collected).toBe(480);
     expect(t.turfPaid).toBe(80);
     expect(t.turfDue).toBe(720);
-    expect(t.holders).toEqual([{ userId: 'soumil', name: 'Soumil', amount: 400, upi: 4, cash: 0, ownShare: true }]);
+    expect(t.holders).toEqual([{ userId: 'soumil', name: 'Soumil', amount: 400, upi: 4, cash: 0, ownShare: true, from: [] }]);
     expect(t.due.map((d) => d.name)).toEqual(['Boni', 'Shibam', 'AishikRC', 'Bishal']);
     expect(t.outOfPocket).toEqual([]); // Rick's advance is his share
     expect(t.turfShort).toBe(320);
@@ -210,6 +210,23 @@ describe('buildMoneyTrail — this week (Rick booked, Soumil collects)', () => {
       moves: [move('asmit', 'soumil', 200), move('soumil', null, 720)]
     });
     expect(t.transfers).toEqual([{ fromId: 'soumil', fromName: 'Soumil', toId: 'asmit', toName: 'Asmit', amount: 40 }]);
+  });
+
+  it('15. Soumil hands the ₹400 to Rick: Rick gathers it, nothing to send back', () => {
+    const t = trail([booker, ...upiToSoumil, soumilOwn, ...cashDue], { moves: [move('soumil', 'rick', 400)] });
+    expect(t.potName).toBe('Rick');
+    expect(t.holders).toEqual([{ userId: 'rick', name: 'Rick', amount: 400, upi: 0, cash: 0, ownShare: true, from: ['Soumil'] }]);
+    expect(t.transfers).toEqual([]);
+    expect(t.outOfPocket).toEqual([]);
+    expect(t.turfShort).toBe(320);
+  });
+
+  it('15b. then the cash comes to Soumil: Soumil → Rick ₹320, Rick pays the turf', () => {
+    const t = trail([booker, ...upiToSoumil, soumilOwn, ...cashPaid()], { moves: [move('soumil', 'rick', 400)] });
+    expect(t.transfers).toEqual([
+      { fromId: 'soumil', fromName: 'Soumil', toId: 'rick', toName: 'Rick', amount: 320 },
+      { fromId: 'rick', fromName: 'Rick', toId: null, toName: 'Turf', amount: 720 }
+    ]);
   });
 
   it('collector defaults to the booker', () => {

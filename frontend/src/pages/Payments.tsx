@@ -751,7 +751,7 @@ export default function Payments() {
         <MoneyMoveSheet
           players={allPlayers}
           prefill={moveSheet.prefill}
-          defaultFrom={moneyTrail?.collectorId}
+          defaultFrom={moneyTrail?.potId}
           onSave={handleRecordMove}
           onClose={() => setMoveSheet(null)}
         />
