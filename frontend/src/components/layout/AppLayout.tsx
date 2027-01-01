@@ -1,5 +1,5 @@
-import { Outlet, NavLink, Link, useLocation } from 'react-router-dom';
-import { Home, Users, LogOut, Activity, Trophy, User as UserIcon, CreditCard, Award } from 'lucide-react';
+import { Outlet, NavLink, useLocation } from 'react-router-dom';
+import { Users, LogOut, Activity, Trophy, User as UserIcon, CreditCard } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { cn } from '../../lib/utils';
 import { useState, useEffect, useSyncExternalStore, Suspense } from 'react';
@@ -7,7 +7,6 @@ import { applyPendingUpdate, isUpdatePending, subscribeUpdatePending } from '../
 import { supabase } from '../../lib/supabase';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { APP_VERSION } from '../../version';
-import { canSeeMePage } from '../../lib/featureFlags';
 
 function AccountDropdown({ user, profile, signOut }: { user: any, profile: any, signOut: () => void }) {
   const [open, setOpen] = useState(false);
@@ -72,17 +71,6 @@ function AccountDropdown({ user, profile, signOut }: { user: any, profile: any, 
                 </div>
               </div>
               
-              {canSeeMePage(profile) && (
-                <Link
-                  to="/me"
-                  onClick={() => setOpen(false)}
-                  className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium text-primary-400 hover:text-primary-300 hover:bg-primary-500/10 transition-colors mt-1"
-                >
-                  <UserIcon className="w-4 h-4" />
-                  Preview Me page
-                </Link>
-              )}
-
               <button
                 onClick={() => {
                   setOpen(false);
@@ -102,18 +90,8 @@ function AccountDropdown({ user, profile, signOut }: { user: any, profile: any, 
   );
 }
 
+// Me in the centre, Leaderboard and Hall of Fame together under Ranks.
 const NAV_ITEMS = [
-  { name: 'Dashboard', mobileName: 'Home', path: '/', icon: Home },
-  { name: 'Matches', mobileName: 'Matches', path: '/matches', icon: Activity },
-  { name: 'Payments', mobileName: 'Payments', path: '/payments', icon: CreditCard },
-  { name: 'Players', mobileName: 'Players', path: '/players', icon: Users },
-  { name: 'Leaderboard', mobileName: 'Ranking', path: '/leaderboard', icon: Trophy },
-  { name: 'Hall of Fame', mobileName: 'Awards', path: '/seasons', icon: Award },
-];
-
-// The launch navigation: Me in the centre, Leaderboard and Hall of Fame together under Ranks.
-// Admins only until launch.
-const ME_NAV_ITEMS = [
   { name: 'Matches', mobileName: 'Matches', path: '/matches', icon: Activity },
   { name: 'Payments', mobileName: 'Pay', path: '/payments', icon: CreditCard },
   { name: 'Me', mobileName: 'Me', path: '/me', icon: UserIcon },
@@ -131,10 +109,8 @@ export default function AppLayout() {
   const location = useLocation();
   const shouldReduceMotion = useReducedMotion();
   const isMatchScreen = /^\/matches\/[^/]+/.test(location.pathname);
-  const meNav = canSeeMePage(profile);
-  const navItems = meNav ? ME_NAV_ITEMS : NAV_ITEMS;
   // The Ranks tab stays lit on both of its pages
-  const inRanks = meNav && RANK_PAGES.some(p => p.path === location.pathname);
+  const inRanks = RANK_PAGES.some(p => p.path === location.pathname);
   const updateReady = useSyncExternalStore(subscribeUpdatePending, isUpdatePending, () => false);
 
   // An update that arrived during a match is applied once the user leaves the match screens
@@ -160,7 +136,7 @@ export default function AppLayout() {
           className="fixed bottom-0 inset-x-0 z-50 flex justify-center pointer-events-none md:hidden"
         >
           <motion.div layoutRoot className="pointer-events-auto w-full max-w-lg bg-neutral-900/95 backdrop-blur-2xl border-t border-x sm:border-x border-white/10 rounded-t-[22px] shadow-[0_-6px_24px_rgba(0,0,0,0.55)] px-1.5 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] flex items-center justify-between ring-1 ring-black/40">
-            {navItems.map((item) => item.path === '/me' ? (
+            {NAV_ITEMS.map((item) => item.path === '/me' ? (
               <NavLink key={item.name} to={item.path} aria-label="Me" className="flex-1 flex flex-col items-center -mt-6 min-h-[44px] select-none active:scale-95 transition-transform">
                 {({ isActive }) => (
                   <>
@@ -239,20 +215,20 @@ export default function AppLayout() {
           </h1>
         </div>
         <div className="flex-1 px-4 space-y-1.5 mt-4 relative">
-          {navItems.map((item) => (
+          {NAV_ITEMS.map((item) => (
             <NavLink
               key={item.name}
               to={item.path}
               className={({ isActive }) =>
                 cn(
                   "flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all relative overflow-hidden group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50",
-                  isActive ? "text-primary-400 font-bold" : "text-neutral-400 hover:text-neutral-200 hover:bg-neutral-800/50"
+                  isActive || (inRanks && item.name === 'Ranks') ? "text-primary-400 font-bold" : "text-neutral-400 hover:text-neutral-200 hover:bg-neutral-800/50"
                 )
               }
             >
               {({ isActive }) => (
                 <>
-                  {isActive && (
+                  {(isActive || (inRanks && item.name === 'Ranks')) && (
                     <motion.div
                       layoutId="desktop-nav-indicator"
                       className="absolute inset-0 bg-primary-950/50 border border-primary-500/20 rounded-xl"

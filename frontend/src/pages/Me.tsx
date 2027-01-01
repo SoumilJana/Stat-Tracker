@@ -18,7 +18,7 @@ import { UpNext } from './Me/components/UpNext';
 import { MyStats } from './Me/components/MyStats';
 import { RatingChart } from './Me/components/RatingChart';
 
-/** Your own page: everything Home shows, plus your card and stats. Admin-only until launch. */
+/** Your own page, and where the app opens: your card, stats, dues and the next match. */
 export default function Me() {
   const { profile } = useAuth();
   const still = useReducedMotion();
@@ -32,8 +32,8 @@ export default function Me() {
 
   const squad = useQuery({ queryKey: ['me', 'squad'], queryFn: fetchSquad });
   const nextMatch = useQuery({ queryKey: ['me', 'nextMatch'], queryFn: fetchNextMatch });
-  const upNext = useQuery({ queryKey: ['me', 'upNext', userId], queryFn: () => fetchUpNext(userId) });
-  const dues = useQuery({ queryKey: ['my-past-dues', userId], queryFn: () => fetchUnpaidFinishedGames().catch(() => []) });
+  const upNext = useQuery({ queryKey: ['me', 'upNext', userId], queryFn: () => fetchUpNext(userId), enabled: !!userId });
+  const dues = useQuery({ queryKey: ['my-past-dues', userId], enabled: !!userId, queryFn: () => fetchUnpaidFinishedGames().catch(() => []) });
   const periodStats = useQuery({
     queryKey: ['me', 'period', chosen.startDate],
     queryFn: () => fetchPeriodStats(chosen, new Map(squad.data!.map(p => [p.id, p.username]))),

@@ -33,6 +33,9 @@ export function UpNext({ state, match }: { state?: UpNextState; match: HomeMatch
     <motion.section {...rise(still, 0.05)} className={CARD} aria-label="Up next">
       <div className="flex items-center justify-between gap-2">
         <h3 className={HEADING}>{live ? 'Live now' : 'Up next'}</h3>
+        {match?.mode === 'SPECIAL_7V7' && (
+          <span className="mr-auto px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-500/10 text-purple-400 border border-purple-500/20">7v7 Special</span>
+        )}
         <Link to="/matches" className="text-xs font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1">
           Matches <ArrowRight className="w-3.5 h-3.5" />
         </Link>

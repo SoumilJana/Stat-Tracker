@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { rankFor, rowFromPlayerStats, squadAverageScores, upNextState, awardsOf, type PeriodRow } from '../meStats';
-import { canSeeMePage } from '../../../lib/featureFlags';
 import type { Game } from '../../../types/gamePayment';
 
 const row = (id: string, o: Partial<PeriodRow> = {}): PeriodRow => ({
@@ -73,14 +72,5 @@ describe('upNextState', () => {
   it('says payment opens later while registration is still open', () => {
     expect(upNextState({ game: { ...game, status: 'REGISTRATION_OPEN' }, kickoff, response: 'IN', payment: null, inCount: 3, now }))
       .toMatchObject({ payment: { kind: 'later' } });
-  });
-});
-
-describe('canSeeMePage', () => {
-  it('is admin-only', () => {
-    expect(canSeeMePage({ role: 'admin' })).toBe(true);
-    expect(canSeeMePage({ role: 'player' })).toBe(false);
-    expect(canSeeMePage({ role: 'manager' })).toBe(false);
-    expect(canSeeMePage(null)).toBe(false);
   });
 });
