@@ -38,7 +38,8 @@ export const AdminAddPlayerModal: React.FC<AdminAddPlayerModalProps> = ({
     fetchAvailableProfilesForGame(alreadyInUserIds)
       .then((data) => {
         if (isMounted) {
-          setProfiles(data);
+          // Managers don't play, and one in a bulk add would fail the whole batch
+          setProfiles(data.filter((p) => p.role !== 'manager'));
           setSelectedUserIds([]);
         }
       })

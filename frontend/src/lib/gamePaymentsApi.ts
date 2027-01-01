@@ -568,10 +568,10 @@ export async function adminRegisterPlayers(
  */
 export async function fetchAvailableProfilesForGame(
   alreadyInUserIds: string[]
-): Promise<Array<{ id: string; username: string; photo_url?: string; jersey_number?: number }>> {
+): Promise<Array<{ id: string; username: string; photo_url?: string; jersey_number?: number; role?: string }>> {
   let query = supabase
     .from('profiles')
-    .select('id, username, photo_url, jersey_number')
+    .select('id, username, photo_url, jersey_number, role')
     .order('username', { ascending: true });
 
   if (alreadyInUserIds.length > 0) {

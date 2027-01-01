@@ -52,6 +52,8 @@ export default function Me() {
 
   const me = squad.data?.find(p => p.id === userId);
   const isManager = me?.role === 'manager';
+  // Until a first game there are no numbers worth showing
+  const noGames = !!me && !me.games_played;
   const myDues = (dues.data ?? []).filter(d => d.user_id === userId);
   const isAnkita = profile?.username?.toLowerCase() === 'ankita' || profile?.full_name?.toLowerCase() === 'ankita';
   const allRows = useMemo(() => squad.data?.map(rowFromPlayerStats), [squad.data]);
@@ -103,21 +105,21 @@ export default function Me() {
           ) : (
             <div className="h-96 max-w-[320px] mx-auto rounded-3xl skeleton-shimmer bg-neutral-900/60" />
           )}
-          <MyStats
+          {!noGames && <MyStats
             playerId={userId}
             period={period}
             onPeriod={setPeriod}
             rows={period === 'all' ? allRows : periodStats.data?.rows}
             leaderboardRank={period === 'all' ? undefined : periodStats.data?.leaderboardRank.get(userId)}
             loading={period === 'all' ? squad.isLoading : periodStats.isLoading}
-          />
+          />}
         </div>
 
         <div className="space-y-4 sm:space-y-6 min-w-0">
           {settled && me && !isManager && me.games_played > 0 && (
             <RatingChart breakdown={calculateRatingBreakdown(me)} squad={squadAverageScores(squad.data!)} />
           )}
-          <UpNext state={upNext.data?.state} match={nextMatch.data ?? null} />
+          <UpNext state={upNext.data?.state} match={nextMatch.data ?? null} spectator={isManager} />
         </div>
       </div>
 

@@ -22,11 +22,12 @@ function status(state: Exclude<UpNextState, { kind: 'hidden' }>): { text: string
 }
 
 /** The live match, the next game with your in/out and payment, or both in one card. */
-export function UpNext({ state, match }: { state?: UpNextState; match: HomeMatch | null }) {
+export function UpNext({ state, match, spectator = false }: { state?: UpNextState; match: HomeMatch | null; spectator?: boolean }) {
   const still = useReducedMotion();
   const game = state && state.kind !== 'hidden' ? state : null;
   const live = match?.status === 'IN_PROGRESS';
-  const mine = game ? status(game) : null;
+  // A spectator (the manager) sees the game but has nothing to answer or pay
+  const mine = game && !spectator ? status(game) : null;
   const teams = match ? teamNames(match) : [];
 
   return (
@@ -43,16 +44,18 @@ export function UpNext({ state, match }: { state?: UpNextState; match: HomeMatch
 
       {!game && !match && <p className="mt-3 text-sm text-neutral-400">No upcoming game yet.</p>}
 
-      {game && mine && (
+      {game && (
         <div className="mt-3 flex items-center justify-between gap-3 flex-wrap">
           <div>
             <p className="text-lg font-black text-white">{formatGameDate(game.game.game_date)}</p>
-            <p className={`text-sm font-bold ${mine.tone}`}>{mine.text}</p>
+            {mine && <p className={`text-sm font-bold ${mine.tone}`}>{mine.text}</p>}
             <p className="text-xs text-neutral-500">{game.inCount} players in</p>
           </div>
-          <Link to="/payments" className="min-h-11 inline-flex items-center bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-black font-black text-xs uppercase tracking-widest px-5 rounded-full transition">
-            {mine.action}
-          </Link>
+          {mine && (
+            <Link to="/payments" className="min-h-11 inline-flex items-center bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-black font-black text-xs uppercase tracking-widest px-5 rounded-full transition">
+              {mine.action}
+            </Link>
+          )}
         </div>
       )}
 

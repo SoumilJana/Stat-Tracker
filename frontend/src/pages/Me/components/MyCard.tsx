@@ -153,7 +153,7 @@ export function MyCard({ userId, photoUrl, data }: Props) {
             width={CARD_W}
             height={CARD_H}
             role="img"
-            aria-label={`Player card for ${data.username}: ${data.goals} goals, ${data.assists} assists, ${data.games} games${card.club ? `, supports ${card.club}` : ''}${card.country ? `, ${card.country}` : ''}`}
+            aria-label={`Player card for ${data.username}${data.games ? `: ${data.goals} goals, ${data.assists} assists, ${data.games} games` : ''}${card.club ? `, supports ${card.club}` : ''}${card.country ? `, ${card.country}` : ''}`}
             className="w-full h-auto drop-shadow-[0_0_26px_rgba(255,190,50,0.45)]"
           />
           {!still && (

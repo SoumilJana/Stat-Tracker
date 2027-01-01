@@ -178,9 +178,15 @@ export function drawPlayerCard(ctx: CanvasRenderingContext2D, d: CardData, photo
     y += 170;
   }
 
-  // Name block
-  text(ctx, d.username.toUpperCase(), CARD_W / 2, 1060, 128, 900, '#ffffff', 2, 900);
-  if (d.fullName) text(ctx, d.fullName.toUpperCase(), CARD_W / 2, 1112, 34, 700, theme.base, 8, 860);
+  // Name block; with no games yet it sits lower, where the numbers would have been
+  const played = d.games > 0;
+  const nameY = played ? 1060 : 1180;
+  text(ctx, d.username.toUpperCase(), CARD_W / 2, nameY, 128, 900, '#ffffff', 2, 900);
+  if (d.fullName) text(ctx, d.fullName.toUpperCase(), CARD_W / 2, nameY + 52, 34, 700, theme.base, 8, 860);
+  if (!played) {
+    text(ctx, 'STATTRACKER', CARD_W / 2, 1358, 20, 800, theme.base, 6);
+    return;
+  }
   const rule = ctx.createLinearGradient(140, 0, 940, 0);
   rule.addColorStop(0, `${theme.base}00`);
   rule.addColorStop(0.5, theme.base);
@@ -191,7 +197,7 @@ export function drawPlayerCard(ctx: CanvasRenderingContext2D, d: CardData, photo
   const stats: [string, string][] = [
     [String(d.goals), 'GOALS'],
     [String(d.assists), 'ASSISTS'],
-    [d.games ? (d.goals / d.games).toFixed(2) : '0.00', 'PER GAME'],
+    [(d.goals / d.games).toFixed(2), 'PER GAME'],
     [String(d.games), 'GAMES'],
   ];
   stats.forEach(([value, label], i) => {

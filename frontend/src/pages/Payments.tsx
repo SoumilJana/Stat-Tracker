@@ -75,6 +75,8 @@ export default function Payments() {
   const askConfirm = (options: ConfirmOptions) =>
     confirmCtx ? confirmCtx.confirm(options) : Promise.resolve(window.confirm(options.title));
   const isAdmin = profile?.role === 'admin';
+  // A manager follows the games but never plays or pays
+  const isManager = profile?.role === 'manager';
 
   const [game, setGame] = useState<Game | null>(null);
   const [registrations, setRegistrations] = useState<GameRegistration[]>([]);
@@ -694,7 +696,7 @@ export default function Payments() {
       )}
 
       {/* 3. Player Attendance Dock */}
-      <RegistrationDock
+      {!isManager && <RegistrationDock
         currentResponse={currentRegistration?.response}
         onSelectResponse={handleSelectResponse}
         loading={submittingAction}
@@ -702,10 +704,10 @@ export default function Payments() {
         inDisabled={isRosterLocked}
         outDisabled={isUserIn && hasKickedOff}
         disabledReason={registrationNotice}
-      />
+      />}
 
       {/* 4. Payment Section (Direct UPI, QR & Status) */}
-      <PaymentSection
+      {!isManager && <PaymentSection
         game={game}
         userPayment={currentPayment}
         paymentProfiles={orderedProfiles}
@@ -716,7 +718,7 @@ export default function Payments() {
         canWaitlistPay={waitlistCanPay}
         onSubmitPayment={handleSubmitPayment}
         loading={submittingAction}
-      />
+      />}
 
       {/* 5. Turf money: who booked, who has what, who owes whom */}
       {moneyTrail && (moneyTrail.bookerId || moneyTrail.collected > 0 || isAdmin) && (
