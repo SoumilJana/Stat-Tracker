@@ -1,10 +1,16 @@
-﻿export interface SeasonDef {
+export interface SeasonDef {
   number: number;
   label: string;
   shortLabel: string;
   startDate: string;
   endDate: string;
 }
+
+// Seasons were monthly up to December 2026. From this date each one covers two months.
+const TWO_MONTH_SEASONS_FROM = Date.UTC(2027, 0, 1);
+
+const monthName = (d: Date, month: 'long' | 'short') =>
+  d.toLocaleDateString('en-US', { month, timeZone: 'UTC' });
 
 export function buildSeasons(): SeasonDef[] {
   const list: SeasonDef[] = [
@@ -25,16 +31,21 @@ export function buildSeasons(): SeasonDef[] {
   ];
 
   let n = 3;
-  let d = new Date('2026-10-01T00:00:00Z');
-  const now = new Date();
+  let d = new Date(Date.UTC(2026, 9, 1));
+  const now = Date.now();
 
-  while (d <= now || (d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear())) {
-    const next = new Date(d);
-    next.setMonth(next.getMonth() + 1);
-    
+  while (d.getTime() <= now) {
+    const twoMonths = d.getTime() >= TWO_MONTH_SEASONS_FROM;
+    const next = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + (twoMonths ? 2 : 1), 1));
+    const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1));
+
+    const period = twoMonths
+      ? `${monthName(d, 'short')}–${monthName(last, 'short')} ${d.getUTCFullYear()}`
+      : monthName(d, 'long');
+
     list.push({
       number: n,
-      label: 'Season ' + n + ' (' + d.toLocaleDateString('en-US', { month: 'long' }) + ')',
+      label: `Season ${n} (${period})`,
       shortLabel: 'S' + n,
       startDate: d.toISOString(),
       endDate:   next.toISOString(),

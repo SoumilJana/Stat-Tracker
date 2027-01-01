@@ -8,6 +8,7 @@ import { Users, CheckCircle2, X, Lock, Trophy, BarChart3, Calendar, ChevronDown,
 import { buildSeasons, getCurrentSeason } from '../lib/seasons';
 import { buildHallOfFameShareText, hallOfFameUrl, type ShareCategory } from '../lib/hallOfFameShare';
 import { executeMatchShare } from './ActiveMatch/utils/shareUtils';
+import Legends2026 from './Seasons/Legends2026';
 
 // ─────────────────────────────────────────────
 // Types
@@ -195,6 +196,8 @@ export default function Seasons() {
 
   // A shared link opens on its season: /seasons?season=4
   const [searchParams] = useSearchParams();
+  // /seasons?tab=legends opens straight on the 2026 showcase
+  const [tab, setTab] = useState<'season' | 'legends'>(() => (searchParams.get('tab') === 'legends' ? 'legends' : 'season'));
   const [selectedNum, setSelectedNum] = useState(() => {
     const fromLink = Number(searchParams.get('season'));
     return seasons.some(s => s.number === fromLink) ? fromLink : defaultSeason.number;
@@ -467,14 +470,22 @@ export default function Seasons() {
 
       {/* Tabs */}
       <div className="flex bg-neutral-900 rounded-full p-1 mb-6 max-w-md">
-        <button className="flex-1 bg-emerald-500/10 text-emerald-400 rounded-full py-2.5 text-sm font-bold flex items-center justify-center gap-2 border border-emerald-500/20">
-          <Trophy className="w-4 h-4" /> Season Awards
-        </button>
-        <button className="flex-1 text-neutral-400 rounded-full py-2.5 text-sm font-bold flex items-center justify-center gap-2 hover:text-white transition-colors cursor-not-allowed opacity-50">
-          <BarChart3 className="w-4 h-4" /> All-Time Legends
-        </button>
+        {([['season', 'Season Awards', Trophy], ['legends', 'All-Time Legends', BarChart3]] as const).map(([key, label, Icon]) => (
+          <button
+            key={key}
+            onClick={() => setTab(key)}
+            aria-pressed={tab === key}
+            className={`flex-1 rounded-full py-2.5 text-sm font-bold flex items-center justify-center gap-2 border transition-colors ${
+              tab === key ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'text-neutral-400 border-transparent hover:text-white'
+            }`}
+          >
+            <Icon className="w-4 h-4" /> {label}
+          </button>
+        ))}
       </div>
 
+      {tab === 'legends' ? <Legends2026 photos={profileMap} /> : (
+      <>
       {/* Season Selector */}
       <div className="relative">
         <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
@@ -544,6 +555,8 @@ export default function Seasons() {
 
       {/* Panels */}
       {renderPanels()}
+      </>
+      )}
 
       {/* ── Seal Modal ── */}
       <AnimatePresence>

@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// The Seasons page, monthly Leaderboard and player ratings all read these
+// The Seasons page, season Leaderboard and player ratings all read these
 // columns from get_player_stats_in_range. A migration once rebuilt the RPC
 // without motm_awards and "Man of the Season" silently went blank, so this
 // checks the latest definition in supabase/migrations still returns them.

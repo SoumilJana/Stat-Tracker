@@ -140,7 +140,7 @@ export default function Leaderboard() {
       >
         <div>
           <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tighter uppercase">Leaderboard</h2>
-          <p className="mt-1 text-xs sm:text-sm font-bold text-neutral-500 tracking-widest uppercase">Monthly Seasons</p>
+          <p className="mt-1 text-xs sm:text-sm font-bold text-neutral-500 tracking-widest uppercase">Season Standings</p>
         </div>
         
         <div className="relative inline-block w-full sm:w-auto">
@@ -159,7 +159,7 @@ export default function Leaderboard() {
 
       {stats.length === 0 ? (
         <div className="p-12 text-center text-neutral-500 bg-neutral-900/50 border border-white/5 rounded-3xl">
-          No stats available for this month. Play some matches!
+          No stats available for this season. Play some matches!
         </div>
       ) : (
         <motion.div 

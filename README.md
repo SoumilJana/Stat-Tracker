@@ -1,4 +1,4 @@
-# StatTracker [![Version](https://img.shields.io/badge/version-v7.9-10b981.svg?style=flat-square)](#)
+# StatTracker [![Version](https://img.shields.io/badge/version-v8.0-10b981.svg?style=flat-square)](#)
 
 A high-performance football & futsal match tracking Progressive Web App (PWA) built with **React 19**, **Supabase**, **Tailwind CSS v4**, and **Framer Motion**.
 
@@ -35,6 +35,10 @@ StatTracker uses a two-tier **Major.Minor (`X.Y`)** versioning system:
 ---
 
 ## 📝 Changelog
+
+### v8.0
+- Seasons cover two months from 2027 (Jan–Feb, Mar–Apr and so on), so awards are given six times a year. 2026 seasons stay monthly.
+- Hall of Fame → All-Time Legends now shows the final 2026 awards, with podiums, confetti and animated cards.
 
 ### v7.9
 - Players can pay after the game ends. Anyone who played and hasn't been marked paid sees "You haven't paid" on Payments and the Dashboard, with Pay now, until the admin marks them paid.
