@@ -1,4 +1,4 @@
-# StatTracker [![Version](https://img.shields.io/badge/version-v8.0-10b981.svg?style=flat-square)](#)
+# StatTracker [![Version](https://img.shields.io/badge/version-v8.1-10b981.svg?style=flat-square)](#)
 
 A high-performance football & futsal match tracking Progressive Web App (PWA) built with **React 19**, **Supabase**, **Tailwind CSS v4**, and **Framer Motion**.
 
@@ -35,6 +35,10 @@ StatTracker uses a two-tier **Major.Minor (`X.Y`)** versioning system:
 ---
 
 ## 📝 Changelog
+
+### v8.1
+- Internal preview (admins only): a new Me page at `/me`, reached from "Preview Me page" in the account menu. Players see no change.
+- Shows everything on Home plus your player card, your stats and squad ranks by period, next milestones and how your rating is built.
 
 ### v8.0
 - Seasons cover two months from 2027 (Jan–Feb, Mar–Apr and so on), so awards are given six times a year. 2026 seasons stay monthly.

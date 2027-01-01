@@ -1,4 +1,4 @@
-import { Outlet, NavLink, useLocation } from 'react-router-dom';
+import { Outlet, NavLink, Link, useLocation } from 'react-router-dom';
 import { Home, Users, LogOut, Activity, Trophy, User as UserIcon, CreditCard, Award } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { cn } from '../../lib/utils';
@@ -7,6 +7,7 @@ import { applyPendingUpdate, isUpdatePending, subscribeUpdatePending } from '../
 import { supabase } from '../../lib/supabase';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { APP_VERSION } from '../../version';
+import { canSeeMePage } from '../../lib/featureFlags';
 
 function AccountDropdown({ user, profile, signOut }: { user: any, profile: any, signOut: () => void }) {
   const [open, setOpen] = useState(false);
@@ -71,6 +72,17 @@ function AccountDropdown({ user, profile, signOut }: { user: any, profile: any, 
                 </div>
               </div>
               
+              {canSeeMePage(profile) && (
+                <Link
+                  to="/me"
+                  onClick={() => setOpen(false)}
+                  className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium text-primary-400 hover:text-primary-300 hover:bg-primary-500/10 transition-colors mt-1"
+                >
+                  <UserIcon className="w-4 h-4" />
+                  Preview Me page
+                </Link>
+              )}
+
               <button
                 onClick={() => {
                   setOpen(false);

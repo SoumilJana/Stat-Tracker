@@ -67,12 +67,55 @@ export type PlayerWithRating = PlayerStats & {
 // Player Rating Calculation
 // ---------------------------------------------------------------------------
 
-export function calculatePlayerRating(player: PlayerStats): { rating: number } {
+export type RatingComponentKey = 'GOAL' | 'ASSIST' | 'GAA' | 'AWARD' | 'RELIABILITY';
+
+export const RATING_COMPONENT_KEYS: RatingComponentKey[] = ['GOAL', 'ASSIST', 'GAA', 'AWARD', 'RELIABILITY'];
+
+export interface RatingComponent {
+  key: RatingComponentKey;
+  /** Normalised 0-1 score for this component */
+  score: number;
+  /** Positional weight applied to the score */
+  weight: number;
+  /** Rating points this component adds on top of BASE_OVR (unrounded) */
+  points: number;
+  /** Raw stat behind the score: goals/game, assists/game, goals conceded per mini-match, awards/game, games */
+  raw: number;
+  /** Position benchmark the raw stat is compared against (null for reliability) */
+  benchmark: number | null;
+}
+
+export interface RatingBreakdown {
+  position: 'FWD' | 'MID' | 'DEF' | 'GK';
+  rating: number;
+  components: RatingComponent[];
+}
+
+/**
+ * The five weighted components the rating is built from. calculatePlayerRating()
+ * is derived from this, so a rating and its breakdown can never disagree.
+ */
+export function calculateRatingBreakdown(player: PlayerStats): RatingBreakdown {
   const position = player.position || 'FWD';
   const config = POSITIONS_CONFIG[position];
-  
+  const earnablePoints = MAX_OVR - BASE_OVR;
+  const benchmarkFor = (key: RatingComponentKey) => (key === 'RELIABILITY' ? null : config.benchmarks[key]);
+
   const matches = player.games_played ?? 0;
-  if (matches <= 0) return { rating: BASE_OVR };
+  if (matches <= 0) {
+    return {
+      position,
+      rating: BASE_OVR,
+      components: RATING_COMPONENT_KEYS.map((key) => ({
+        key,
+        score: 0,
+        weight: config.weights[key],
+        points: 0,
+        raw: 0,
+        benchmark: benchmarkFor(key)
+      }))
+    };
+  }
 
   const goals = player.total_goals ?? 0;
   const assists = player.total_assists ?? 0;
@@ -114,11 +157,33 @@ export function calculatePlayerRating(player: PlayerStats): { rating: number } {
     awardScore * config.weights.AWARD +
     reliabilityScore * config.weights.RELIABILITY;
 
-  const earnablePoints = MAX_OVR - BASE_OVR;
   const rawRating = BASE_OVR + (earnablePoints * performanceScore);
   const rating = Math.round(Math.max(BASE_OVR, Math.min(MAX_OVR, rawRating)));
 
-  return { rating };
+  const component = (key: RatingComponentKey, score: number, raw: number): RatingComponent => ({
+    key,
+    score,
+    weight: config.weights[key],
+    points: earnablePoints * score * config.weights[key],
+    raw,
+    benchmark: benchmarkFor(key)
+  });
+
+  return {
+    position,
+    rating,
+    components: [
+      component('GOAL', goalScore, gpg),
+      component('ASSIST', assistScore, apg),
+      component('GAA', gaaScore, gaa),
+      component('AWARD', awardScore, awardsPerGame),
+      component('RELIABILITY', reliabilityScore, matches)
+    ]
+  };
+}
+
+export function calculatePlayerRating(player: PlayerStats): { rating: number } {
+  return { rating: calculateRatingBreakdown(player).rating };
 }
 
 // ---------------------------------------------------------------------------
@@ -186,4 +251,17 @@ export function enrichPlayersWithRatings(
   }
 
   return enriched;
+}
+
+// ---------------------------------------------------------------------------
+// Rating tiers (shared by PlayerRatingBadge and the Me page card)
+// ---------------------------------------------------------------------------
+
+export type RatingTier = 'bronze' | 'silver' | 'gold' | 'elite';
+
+export function ratingTier(rating: number): RatingTier {
+  if (rating >= 90) return 'elite';
+  if (rating >= 80) return 'gold';
+  if (rating >= 75) return 'silver';
+  return 'bronze';
 }
