@@ -5,23 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CARD_H, CARD_W, drawPlayerCard, type CardData } from '../cardArt';
 import { fetchFanTeams, saveFanTeams } from '../meApi';
 import { CLUBS, COUNTRIES, TEAM_NAME_MAX, cleanTeamName, type FanTeams } from '../teams';
-import { shareCardImage } from '../shareCard';
-
-/** Loaded with CORS so the card can still be exported; anything that fails is left off. */
-function loadImage(url: string | null | undefined): Promise<HTMLImageElement | null> {
-  if (!url) return Promise.resolve(null);
-  return new Promise(resolve => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = url;
-  });
-}
-
-/** A separate address, so a cached non-CORS copy of the avatar can't block the export. */
-const uncached = (url: string | null | undefined) =>
-  url && !url.startsWith('data:') ? `${url}${url.includes('?') ? '&' : '?'}card=1` : url;
+import { loadImage, shareCardImage, uncached } from '../shareCard';
 
 /** The card's outline, so the moving shine stays on the card. */
 const SHAPE = 'polygon(1% 4%, 3% 1.6%, 7% 0.8%, 93% 0.8%, 97% 1.6%, 99% 4%, 99% 89%, 97.5% 92.5%, 93% 94.4%, 50% 99.3%, 7% 94.4%, 2.5% 92.5%, 1% 89%)';

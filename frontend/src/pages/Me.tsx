@@ -11,6 +11,7 @@ import { calculateRatingBreakdown } from '../lib/playerRating';
 import { fetchUnpaidFinishedGames } from '../lib/gamePaymentsApi';
 import { PastDuesCard } from './Payments/components/PastDuesCard';
 import { MyCard } from './Me/components/MyCard';
+import { VsCard } from './Me/components/VsCard';
 import { fetchPeriodStats, fetchSquad, fetchUpNext } from './Me/meApi';
 import { rowFromPlayerStats, squadAverageScores, type Period } from './Me/meStats';
 import { fetchNextMatch } from './Me/homeApi';
@@ -122,6 +123,12 @@ export default function Me() {
           <UpNext state={upNext.data?.state} match={nextMatch.data ?? null} spectator={isManager} />
         </div>
       </div>
+
+      {settled && me && !isManager && !noGames && (
+        <div className="max-w-md mx-auto">
+          <VsCard me={me} squad={squad.data!} />
+        </div>
+      )}
 
       {isAnkita && <AnkitaDashboard />}
 

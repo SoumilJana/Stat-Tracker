@@ -1,4 +1,4 @@
-# StatTracker [![Version](https://img.shields.io/badge/version-v9.2-10b981.svg?style=flat-square)](#)
+# StatTracker [![Version](https://img.shields.io/badge/version-v9.3-10b981.svg?style=flat-square)](#)
 
 A high-performance football & futsal match tracking Progressive Web App (PWA) built with **React 19**, **Supabase**, **Tailwind CSS v4**, and **Framer Motion**.
 
@@ -35,6 +35,9 @@ StatTracker uses a two-tier **Major.Minor (`X.Y`)** versioning system:
 ---
 
 ## 📝 Changelog
+
+### v9.3
+- Head to head on the Me page: pick any player to compare stats and your record on opposite teams, and share it as a story-sized image.
 
 ### v9.2
 - The manager can follow games but can no longer join or pay for them.
