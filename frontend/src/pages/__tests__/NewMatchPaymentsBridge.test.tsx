@@ -28,7 +28,7 @@ describe('Phase 5: NewMatch Payments Bridge Integration', () => {
     const mockGame = {
       id: 'game-100',
       game_date: '2026-11-20',
-      start_time: '20:30',
+      start_time: '20:30:00', // the weekly schedule saves seconds
       location: 'Galaxy Turf Arena',
       mode: 'STANDARD',
       amount_per_player: 80

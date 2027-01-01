@@ -4,6 +4,7 @@ import { getOnFirePlayers } from '../../lib/streaks';
 import { fetchLatestGame, gameKickoff } from '../../lib/gamePaymentsApi';
 import type { SeasonDef } from '../../lib/seasons';
 import type { GamePayment, RegistrationResponse } from '../../types/gamePayment';
+import type { FanTeams } from './teams';
 import { upNextState, type PeriodRow, type UpNextState } from './meStats';
 
 export type SquadPlayer = PlayerWithRating & {
@@ -101,4 +102,16 @@ export async function fetchUpNext(userId: string): Promise<UpNextData> {
     }),
     liveSessionId
   };
+}
+
+/** Read straight from profiles. Any failure, including before the migration, reads as "not chosen". */
+export async function fetchFanTeams(userId: string): Promise<FanTeams> {
+  const { data, error } = await supabase.from('profiles').select('club_team, country_team').eq('id', userId).maybeSingle();
+  if (error) return { club: null, country: null };
+  return { club: data?.club_team ?? null, country: data?.country_team ?? null };
+}
+
+export async function saveFanTeams(teams: FanTeams): Promise<void> {
+  const { error } = await supabase.rpc('set_fan_teams', { p_club: teams.club, p_country: teams.country });
+  if (error) throw new Error(/set_fan_teams/.test(error.message) ? "Saving teams isn't switched on yet." : error.message);
 }

@@ -2,7 +2,7 @@ import { Outlet, NavLink, Link, useLocation } from 'react-router-dom';
 import { Home, Users, LogOut, Activity, Trophy, User as UserIcon, CreditCard, Award } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { cn } from '../../lib/utils';
-import { useState, useEffect, useSyncExternalStore } from 'react';
+import { useState, useEffect, useSyncExternalStore, Suspense } from 'react';
 import { applyPendingUpdate, isUpdatePending, subscribeUpdatePending } from '../../lib/appUpdate';
 import { supabase } from '../../lib/supabase';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
@@ -111,11 +111,30 @@ const NAV_ITEMS = [
   { name: 'Hall of Fame', mobileName: 'Awards', path: '/seasons', icon: Award },
 ];
 
+// The launch navigation: Me in the centre, Leaderboard and Hall of Fame together under Ranks.
+// Admins only until launch.
+const ME_NAV_ITEMS = [
+  { name: 'Matches', mobileName: 'Matches', path: '/matches', icon: Activity },
+  { name: 'Payments', mobileName: 'Pay', path: '/payments', icon: CreditCard },
+  { name: 'Me', mobileName: 'Me', path: '/me', icon: UserIcon },
+  { name: 'Ranks', mobileName: 'Ranks', path: '/leaderboard', icon: Trophy },
+  { name: 'Players', mobileName: 'Players', path: '/players', icon: Users },
+];
+
+const RANK_PAGES = [
+  { name: 'Leaderboard', path: '/leaderboard' },
+  { name: 'Hall of Fame', path: '/seasons' },
+];
+
 export default function AppLayout() {
   const { signOut, user, profile } = useAuth();
   const location = useLocation();
   const shouldReduceMotion = useReducedMotion();
   const isMatchScreen = /^\/matches\/[^/]+/.test(location.pathname);
+  const meNav = canSeeMePage(profile);
+  const navItems = meNav ? ME_NAV_ITEMS : NAV_ITEMS;
+  // The Ranks tab stays lit on both of its pages
+  const inRanks = meNav && RANK_PAGES.some(p => p.path === location.pathname);
   const updateReady = useSyncExternalStore(subscribeUpdatePending, isUpdatePending, () => false);
 
   // An update that arrived during a match is applied once the user leaves the match screens
@@ -140,24 +159,48 @@ export default function AppLayout() {
           aria-label="Mobile Navigation"
           className="fixed bottom-0 inset-x-0 z-50 flex justify-center pointer-events-none md:hidden"
         >
-          <div className="pointer-events-auto w-full max-w-lg bg-neutral-900/95 backdrop-blur-2xl border-t border-x sm:border-x border-white/10 rounded-t-[22px] shadow-[0_-6px_24px_rgba(0,0,0,0.55)] px-1.5 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] flex items-center justify-between ring-1 ring-black/40">
-            {NAV_ITEMS.map((item) => (
+          <motion.div layoutRoot className="pointer-events-auto w-full max-w-lg bg-neutral-900/95 backdrop-blur-2xl border-t border-x sm:border-x border-white/10 rounded-t-[22px] shadow-[0_-6px_24px_rgba(0,0,0,0.55)] px-1.5 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] flex items-center justify-between ring-1 ring-black/40">
+            {navItems.map((item) => item.path === '/me' ? (
+              <NavLink key={item.name} to={item.path} aria-label="Me" className="flex-1 flex flex-col items-center -mt-6 min-h-[44px] select-none active:scale-95 transition-transform">
+                {({ isActive }) => (
+                  <>
+                    <span className="relative w-[52px] h-[52px]">
+                      <span className="w-full h-full rounded-full border-2 border-neutral-600 bg-neutral-800 overflow-hidden flex items-center justify-center text-neutral-300 ring-4 ring-neutral-900">
+                        {profile?.photo_url ? <img src={profile.photo_url} alt="" className="w-full h-full object-cover" /> : <UserIcon className="w-4 h-4" />}
+                      </span>
+                      {isActive && (
+                        <motion.span
+                          layoutId="mobile-nav-dock-pill"
+                          className="absolute inset-0 border-2 border-primary-400 shadow-[0_0_16px_rgba(16,185,129,0.5)]"
+                          style={{ borderRadius: 999 }}
+                          transition={shouldReduceMotion ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 30 }}
+                        />
+                      )}
+                    </span>
+                    <span className={cn("mt-1 text-[10px] leading-none", isActive ? "font-bold text-primary-300" : "font-medium text-neutral-400")}>Me</span>
+                  </>
+                )}
+              </NavLink>
+            ) : (
               <NavLink
                 key={item.name}
                 to={item.path}
                 className={({ isActive }) =>
                   cn(
                     "relative flex flex-col items-center justify-center flex-1 py-1 min-h-[44px] rounded-xl transition-all select-none active:scale-95 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50",
-                    isActive ? "text-primary-400" : "text-neutral-400 hover:text-neutral-200"
+                    isActive || (inRanks && item.name === 'Ranks') ? "text-primary-400" : "text-neutral-400 hover:text-neutral-200"
                   )
                 }
               >
-                {({ isActive }) => (
+                {({ isActive: onPath }) => {
+                  const isActive = onPath || (inRanks && item.name === 'Ranks');
+                  return (
                   <>
                     {isActive && (
                       <motion.div
                         layoutId="mobile-nav-dock-pill"
-                        className="absolute inset-0 bg-primary-950/70 border border-primary-500/30 rounded-xl shadow-[0_0_12px_rgba(16,185,129,0.18)]"
+                        className="absolute inset-0 bg-primary-950/70 border border-primary-500/30 shadow-[0_0_12px_rgba(16,185,129,0.18)]"
+                        style={{ borderRadius: 12 }}
                         transition={shouldReduceMotion ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 30 }}
                       />
                     )}
@@ -178,10 +221,11 @@ export default function AppLayout() {
                       </span>
                     </div>
                   </>
-                )}
+                  );
+                }}
               </NavLink>
             ))}
-          </div>
+          </motion.div>
         </nav>
       )}
 
@@ -195,7 +239,7 @@ export default function AppLayout() {
           </h1>
         </div>
         <div className="flex-1 px-4 space-y-1.5 mt-4 relative">
-          {NAV_ITEMS.map((item) => (
+          {navItems.map((item) => (
             <NavLink
               key={item.name}
               to={item.path}
@@ -258,6 +302,22 @@ export default function AppLayout() {
             </div>
           )}
           <div className={cn("p-4 md:p-8 max-w-7xl mx-auto w-full min-h-full", isMatchScreen ? "pb-6 md:pb-8" : "pb-28 sm:pb-32 md:pb-8")}>
+            {inRanks && (
+              <div className="mb-4 flex bg-neutral-900 border border-white/[0.08] rounded-full p-1 max-w-md mx-auto">
+                {RANK_PAGES.map(p => (
+                  <NavLink
+                    key={p.path}
+                    to={p.path}
+                    className={({ isActive }) => cn(
+                      "flex-1 min-h-10 inline-flex items-center justify-center rounded-full text-xs font-bold transition-colors",
+                      isActive ? "bg-primary-500/15 text-primary-400" : "text-neutral-400 hover:text-white"
+                    )}
+                  >
+                    {p.name}
+                  </NavLink>
+                ))}
+              </div>
+            )}
             <AnimatePresence mode="wait">
               <motion.div
                 key={location.pathname}
@@ -267,7 +327,7 @@ export default function AppLayout() {
                 transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.18, ease: "easeOut" }}
                 className="w-full"
               >
-                <Outlet />
+                <Suspense fallback={<div className="py-16 text-center text-primary-500">Loading...</div>}><Outlet /></Suspense>
               </motion.div>
             </AnimatePresence>
           </div>

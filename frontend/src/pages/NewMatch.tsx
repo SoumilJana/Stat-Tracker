@@ -68,7 +68,7 @@ export default function NewMatch() {
         if (gameRes.data) {
           const game = gameRes.data;
           if (game.game_date) setDate(game.game_date);
-          if (game.start_time) setTime(game.start_time);
+          if (game.start_time) setTime(game.start_time.slice(0, 5)); // weekly games store "07:00:00"
           if (game.location) setLocation(game.location);
           if (game.mode === 'SPECIAL_7V7') setMode('SPECIAL_7V7');
         }

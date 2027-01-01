@@ -1,4 +1,4 @@
-# StatTracker [![Version](https://img.shields.io/badge/version-v8.1-10b981.svg?style=flat-square)](#)
+# StatTracker [![Version](https://img.shields.io/badge/version-v8.2-10b981.svg?style=flat-square)](#)
 
 A high-performance football & futsal match tracking Progressive Web App (PWA) built with **React 19**, **Supabase**, **Tailwind CSS v4**, and **Framer Motion**.
 
@@ -35,6 +35,11 @@ StatTracker uses a two-tier **Major.Minor (`X.Y`)** versioning system:
 ---
 
 ## 📝 Changelog
+
+### v8.2
+- Preview (admins only): new five-tab navigation with Me in the middle, and a redesigned player card you can share as an image, with your favourite club and country on it.
+- Starting a match from a weekly game no longer fails with "Invalid time value".
+- Tighter database permissions: only admins can change matches, seasons and roles, and players can change only their own profile and photos.
 
 ### v8.1
 - Internal preview (admins only): a new Me page at `/me`, reached from "Preview Me page" in the account menu. Players see no change.

@@ -42,6 +42,12 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+/** Me replaces Home for admins; everyone else keeps Home until launch. */
+function HomeRoute() {
+  const { profile } = useAuth();
+  return canSeeMePage(profile) ? <Navigate to="/me" replace /> : <Dashboard />;
+}
+
 function AppRoutes() {
   const { user } = useAuth();
   
@@ -55,7 +61,7 @@ function AppRoutes() {
           <Route path="matches/:id" element={<ActiveMatch />} />
           
           {/* Protected Routes */}
-          <Route index element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+          <Route index element={<ProtectedRoute><HomeRoute /></ProtectedRoute>} />
           <Route path="matches" element={<ProtectedRoute><Matches /></ProtectedRoute>} />
           <Route path="matches/new" element={<ProtectedRoute><NewMatch /></ProtectedRoute>} />
           <Route path="players" element={<ProtectedRoute><Players /></ProtectedRoute>} />

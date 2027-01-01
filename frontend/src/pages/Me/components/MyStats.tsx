@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { CountUp } from '../../../components/celebrate';
 import { awardsOf, rankFor, PERIOD_LABELS, type Period, type PeriodRow, type RankedStat } from '../meStats';
@@ -69,40 +68,3 @@ export function MyStats({ playerId, period, onPeriod, rows, leaderboardRank, loa
   );
 }
 
-const STEPS = [10, 25, 50, 100, 250, 500];
-
-/** Progress to the next round number. Tapping a finished one isn't needed: it moves on to the next. */
-export function Milestones({ games, goals, assists }: { games: number; goals: number; assists: number }) {
-  const still = useReducedMotion();
-  const [open, setOpen] = useState<string | null>(null);
-  const items = [
-    { label: 'goals', value: goals, color: 'bg-amber-400' },
-    { label: 'assists', value: assists, color: 'bg-blue-400' },
-    { label: 'games', value: games, color: 'bg-emerald-400' },
-  ];
-  return (
-    <motion.section {...rise(still)} className={`${CARD} space-y-3`} aria-label="Milestones">
-      <h3 className={HEADING}>Next milestones</h3>
-      {items.map(({ label, value, color }) => {
-        const next = STEPS.find(s => s > value) ?? value + 100;
-        return (
-          <button key={label} onClick={() => setOpen(open === label ? null : label)} className="block w-full text-left">
-            <div className="flex justify-between text-xs font-bold">
-              <span className="text-white">{next} {label}</span>
-              <span className="text-neutral-400 tabular-nums">{open === label ? `${next - value} to go` : `${value} / ${next}`}</span>
-            </div>
-            <div className="mt-1.5 h-2.5 rounded-full bg-neutral-800 overflow-hidden">
-              <motion.div
-                className={`h-full rounded-full ${color}`}
-                initial={still ? false : { width: 0 }}
-                whileInView={{ width: `${(value / next) * 100}%` }}
-                viewport={{ once: true }}
-                transition={{ duration: 1, ease: 'easeOut' }}
-              />
-            </div>
-          </button>
-        );
-      })}
-    </motion.section>
-  );
-}
