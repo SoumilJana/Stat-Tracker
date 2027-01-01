@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -17,6 +17,9 @@ import { fetchNextMatch } from './Me/homeApi';
 import { UpNext } from './Me/components/UpNext';
 import { MyStats } from './Me/components/MyStats';
 import { RatingChart } from './Me/components/RatingChart';
+
+/** How long the nav indicator takes to reach its tab. */
+const NAV_SLIDE_MS = 450;
 
 /** Your own page, and where the app opens: your card, stats, dues and the next match. */
 export default function Me() {
@@ -39,6 +42,13 @@ export default function Me() {
     queryFn: () => fetchPeriodStats(chosen, new Map(squad.data!.map(p => [p.id, p.username]))),
     enabled: period !== 'all' && !!squad.data,
   });
+
+  // The card and chart are heavy to draw; drawing them mid-slide makes the nav indicator stutter
+  const [settled, setSettled] = useState(!!still);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(true), NAV_SLIDE_MS);
+    return () => clearTimeout(timer);
+  }, []);
 
   const me = squad.data?.find(p => p.id === userId);
   const isManager = me?.role === 'manager';
@@ -64,7 +74,7 @@ export default function Me() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 items-start">
         <div className="space-y-4 sm:space-y-6 min-w-0">
-          {me ? (
+          {me && settled ? (
             <motion.div
               initial={still ? false : { opacity: 0, rotateY: 90 }}
               animate={{ opacity: 1, rotateY: 0 }}
@@ -104,7 +114,7 @@ export default function Me() {
         </div>
 
         <div className="space-y-4 sm:space-y-6 min-w-0">
-          {me && !isManager && me.games_played > 0 && (
+          {settled && me && !isManager && me.games_played > 0 && (
             <RatingChart breakdown={calculateRatingBreakdown(me)} squad={squadAverageScores(squad.data!)} />
           )}
           <UpNext state={upNext.data?.state} match={nextMatch.data ?? null} />

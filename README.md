@@ -1,4 +1,4 @@
-# StatTracker [![Version](https://img.shields.io/badge/version-v9.0-10b981.svg?style=flat-square)](#)
+# StatTracker [![Version](https://img.shields.io/badge/version-v9.1-10b981.svg?style=flat-square)](#)
 
 A high-performance football & futsal match tracking Progressive Web App (PWA) built with **React 19**, **Supabase**, **Tailwind CSS v4**, and **Framer Motion**.
 
@@ -35,6 +35,9 @@ StatTracker uses a two-tier **Major.Minor (`X.Y`)** versioning system:
 ---
 
 ## 📝 Changelog
+
+### v9.1
+- Switching to the Me tab should no longer stutter: the player card now draws after the navigation slide finishes.
 
 ### v9.0
 - The app now opens on your own Me page: your player card to share, your stats, how your rating is built, payments due and the next match.

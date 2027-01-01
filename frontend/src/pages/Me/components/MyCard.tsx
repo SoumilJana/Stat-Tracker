@@ -50,7 +50,10 @@ export function MyCard({ userId, photoUrl, data }: Props) {
 
   // The file is built ahead of the tap: phones only open the share sheet straight from one
   useEffect(() => {
+    // Wait for the saved teams, so the card is not drawn twice
+    if (saved.isPending) return;
     let stale = false;
+    let later: ReturnType<typeof setTimeout>;
     setFile(null);
     const chosen = JSON.parse(key) as CardData;
     Promise.all([
@@ -62,21 +65,24 @@ export function MyCard({ userId, photoUrl, data }: Props) {
       const ctx = el?.getContext('2d');
       if (stale || !el || !ctx) return;
       drawPlayerCard(ctx, chosen, photo, { club, country });
-      // Chat apps flatten transparency unpredictably, so the shared copy gets a solid backdrop
-      const out = document.createElement('canvas');
-      out.width = CARD_W;
-      out.height = CARD_H;
-      const outCtx = out.getContext('2d');
-      if (!outCtx) return;
-      outCtx.fillStyle = '#0a0a0a';
-      outCtx.fillRect(0, 0, CARD_W, CARD_H);
-      outCtx.drawImage(el, 0, 0);
-      out.toBlob(blob => {
-        if (blob && !stale) setFile(new File([blob], 'stattracker-card.png', { type: 'image/png' }));
-      }, 'image/png');
+      // Making the share file is slow on phones, so it waits for the card's entrance to finish
+      later = setTimeout(() => {
+        // Chat apps flatten transparency unpredictably, so the shared copy gets a solid backdrop
+        const out = document.createElement('canvas');
+        out.width = CARD_W;
+        out.height = CARD_H;
+        const outCtx = out.getContext('2d');
+        if (!outCtx) return;
+        outCtx.fillStyle = '#0a0a0a';
+        outCtx.fillRect(0, 0, CARD_W, CARD_H);
+        outCtx.drawImage(el, 0, 0);
+        out.toBlob(blob => {
+          if (blob && !stale) setFile(new File([blob], 'stattracker-card.png', { type: 'image/png' }));
+        }, 'image/png');
+      }, 700);
     });
-    return () => { stale = true; };
-  }, [key, photoUrl]);
+    return () => { stale = true; clearTimeout(later); };
+  }, [key, photoUrl, saved.isPending]);
 
   // Tilts towards the finger or pointer, with a highlight that follows it
   const still = useReducedMotion();
