@@ -1,5 +1,6 @@
 import { Calendar, Clock, MapPin, IndianRupee, Trophy } from 'lucide-react';
 import type { Game } from '../../../types/gamePayment';
+import { formatGameTime } from '../../../lib/whatsappSummary';
 
 export interface GameHeaderProps {
   game: Game;
@@ -96,7 +97,7 @@ export function GameHeader({ game, activeCount: _activeCount, onShareWhatsApp, i
             </span>
             <span className="flex items-center gap-1.5 font-medium">
               <Clock className="w-4 h-4 text-primary-400" />
-              {game.start_time}
+              {formatGameTime(game.start_time)}
             </span>
             <span className="flex items-center gap-1.5 font-medium">
               <MapPin className="w-4 h-4 text-primary-400" />

@@ -12,6 +12,7 @@ import { fetchUnpaidFinishedGames } from '../lib/gamePaymentsApi';
 import { PastDuesCard } from './Payments/components/PastDuesCard';
 import { MyCard } from './Me/components/MyCard';
 import { VsCard } from './Me/components/VsCard';
+import { FullTime } from './Me/components/FullTime';
 import { fetchPeriodStats, fetchSquad, fetchUpNext } from './Me/meApi';
 import { rowFromPlayerStats, squadAverageScores, type Period } from './Me/meStats';
 import { fetchNextMatch } from './Me/homeApi';
@@ -74,6 +75,8 @@ export default function Me() {
       </div>
 
       {myDues.length > 0 && <PastDuesCard dues={myDues} currentUserId={userId} />}
+
+      {settled && me && !isManager && <FullTime me={me} squad={squad.data!} />}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 items-start">
         <div className="space-y-4 sm:space-y-6 min-w-0">

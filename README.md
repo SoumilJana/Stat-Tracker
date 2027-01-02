@@ -1,4 +1,4 @@
-# StatTracker [![Version](https://img.shields.io/badge/version-v9.3-10b981.svg?style=flat-square)](#)
+# StatTracker [![Version](https://img.shields.io/badge/version-v9.4-10b981.svg?style=flat-square)](#)
 
 A high-performance football & futsal match tracking Progressive Web App (PWA) built with **React 19**, **Supabase**, **Tailwind CSS v4**, and **Framer Motion**.
 
@@ -35,6 +35,10 @@ StatTracker uses a two-tier **Major.Minor (`X.Y`)** versioning system:
 ---
 
 ## 📝 Changelog
+
+### v9.4
+- Full time cards on the Me page: after a match, the winning team and the award winners get a story-sized card to share.
+- The Pay page shows the game time as 7:00 AM.
 
 ### v9.3
 - Head to head on the Me page: pick any player to compare stats and your record on opposite teams, and share it as a story-sized image.
